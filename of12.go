@@ -15,51 +15,78 @@
  *
  */
 
-package openflow
+package ovsdb
 
 import (
-	"github.com/skydive-project/goloxi"
+	"errors"
+	"time"
+
+	goloxi "github.com/skydive-project/goloxi"
 	"github.com/skydive-project/goloxi/of12"
+	"github.com/skydive-project/goloxi/of13"
+	"github.com/skydive-project/goloxi/of15"
+	"github.com/skydive-project/skydive/openflow"
 )
 
-// OpenFlow12 implements the 1.2 OpenFlow protocol basic methods
-var OpenFlow12 OpenFlow12Protocol
-
-// OpenFlow12Protocol implements the basic methods for OpenFlow 1.2
-type OpenFlow12Protocol struct {
+type of12Handler struct {
+	openflow.OpenFlow12Protocol
+	probe *ofProbe
 }
 
-// String returns the OpenFlow protocol version as a string
-func (p OpenFlow12Protocol) String() string {
-	return "OpenFlow 1.2"
+func (h *of12Handler) OnMessage(msg goloxi.Message) {
+	switch t := msg.(type) {
+	case *of12.FlowStatsReply:
+		now := time.Now().UTC()
+		for _, entry := range t.GetEntries() {
+			var actions, writeActions []goloxi.IAction
+			for _, instruction := range entry.GetInstructions() {
+				if instruction, ok := instruction.(of13.IInstructionApplyActions); ok {
+					actions = append(actions, instruction.GetActions()...)
+				}
+				if instruction, ok := instruction.(*of13.InstructionWriteActions); ok {
+					writeActions = append(writeActions, instruction.GetActions()...)
+				}
+			}
+
+			rule, err := newOfRule(entry.Cookie, entry.TableId, entry.Priority, entry.IdleTimeout, entry.HardTimeout, 0, of15.FlowModFlags(0), &entry.Match, actions, writeActions, 0)
+			if err != nil {
+				h.probe.Ctx.Logger.Error(err)
+				return
+			}
+
+			stats := Stats{PacketCount: int64(entry.PacketCount), ByteCount: int64(entry.ByteCount)}
+			h.probe.handleFlowStats(t.GetXid(), rule, actions, writeActions, stats, now, h.probe.lastUpdateMetric)
+		}
+
+		h.probe.lastUpdateMetric = now
+	}
 }
 
-// GetVersion returns the OpenFlow protocol wire version
-func (p OpenFlow12Protocol) GetVersion() uint8 {
-	return goloxi.VERSION_1_2
+func (h *of12Handler) NewGroupForwardRequest() (goloxi.Message, error) {
+	return nil, errors.New("Not supported on OpenFlow 1.2")
 }
 
-// NewHello returns a new hello message
-func (p OpenFlow12Protocol) NewHello(versionBitmap uint32) goloxi.Message {
-	return of12.NewHello()
+func (h *of12Handler) NewRoleRequest() (goloxi.Message, error) {
+	return nil, errors.New("Not supported on OpenFlow 1.2")
 }
 
-// NewEchoRequest returns a new echo request message
-func (p OpenFlow12Protocol) NewEchoRequest() goloxi.Message {
-	return of12.NewEchoRequest()
+func (h *of12Handler) NewFlowStatsRequest(match Match) (goloxi.Message, error) {
+	request := of12.NewFlowStatsRequest()
+	request.TableId = of12.OFPTTAll
+	request.OutPort = of12.OFPPAny
+	request.OutGroup = of12.OFPGAny
+	if match == nil {
+		request.Match = *of12.NewMatchV3()
+		request.Match.Length = 4
+		request.Match.Type = of12.OFPMTOXM
+	} else {
+		request.Match.SetLength(match.GetLength())
+		request.Match.SetType(match.GetType())
+		request.Match.SetOxmList(match.GetOxmList())
+	}
+	return request, nil
 }
 
-// NewEchoReply returns a new echo reply message
-func (p OpenFlow12Protocol) NewEchoReply() goloxi.Message {
-	return of12.NewEchoReply()
-}
-
-// NewBarrierRequest returns a new barrier request message
-func (p OpenFlow12Protocol) NewBarrierRequest() goloxi.Message {
-	return of12.NewBarrierRequest()
-}
-
-// DecodeMessage parses an OpenFlow message
-func (p OpenFlow12Protocol) DecodeMessage(data []byte) (goloxi.Message, error) {
-	return of12.DecodeMessage(data)
+func (h *of12Handler) NewGroupDescStatsRequest() (goloxi.Message, error) {
+	return of12.NewGroupDescStatsRequest(), nil
 }

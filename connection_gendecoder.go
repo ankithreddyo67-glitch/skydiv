@@ -1,232 +1,85 @@
 // Code generated - DO NOT EDIT.
 
-package ovnmodel
+package socketinfo
 
 import (
 	"github.com/skydive-project/skydive/graffiti/getter"
 	"strings"
 )
 
-func (obj *Connection) GetFieldBool(key string) (bool, error) {
-	switch key {
-	case "IsConnected":
-		return obj.IsConnected, nil
-	}
-
+func (obj *ConnectionInfo) GetFieldBool(key string) (bool, error) {
 	return false, getter.ErrFieldNotFound
 }
 
-func (obj *Connection) GetFieldInt64(key string) (int64, error) {
+func (obj *ConnectionInfo) GetFieldInt64(key string) (int64, error) {
+	switch key {
+	case "Pid":
+		return int64(obj.Pid), nil
+	case "LocalPort":
+		return int64(obj.LocalPort), nil
+	case "RemotePort":
+		return int64(obj.RemotePort), nil
+	}
 	return 0, getter.ErrFieldNotFound
 }
 
-func (obj *Connection) GetFieldString(key string) (string, error) {
+func (obj *ConnectionInfo) GetFieldString(key string) (string, error) {
 	switch key {
-	case "UUID":
-		return string(obj.UUID), nil
-	case "Target":
-		return string(obj.Target), nil
+	case "Process":
+		return string(obj.Process), nil
+	case "Name":
+		return string(obj.Name), nil
+	case "LocalAddress":
+		return string(obj.LocalAddress), nil
+	case "RemoteAddress":
+		return string(obj.RemoteAddress), nil
+	case "Protocol":
+		return obj.Protocol.String(), nil
+	case "State":
+		return string(obj.State), nil
 	}
 	return "", getter.ErrFieldNotFound
 }
 
-func (obj *Connection) GetFieldKeys() []string {
+func (obj *ConnectionInfo) GetFieldKeys() []string {
 	return []string{
-		"UUID",
-		"ExternalIDs",
-		"InactivityProbe",
-		"IsConnected",
-		"MaxBackoff",
-		"OtherConfig",
-		"Status",
-		"Target",
-		"ExternalIDsMeta",
-		"OtherConfigMeta",
-		"StatusMeta",
+		"Process",
+		"Pid",
+		"Name",
+		"LocalAddress",
+		"LocalPort",
+		"RemoteAddress",
+		"RemotePort",
+		"Protocol",
+		"State",
 	}
 }
 
-func (obj *Connection) MatchBool(key string, predicate getter.BoolPredicate) bool {
-	if b, err := obj.GetFieldBool(key); err == nil {
+func (obj *ConnectionInfo) MatchBool(key string, predicate getter.BoolPredicate) bool {
+	return false
+}
+
+func (obj *ConnectionInfo) MatchInt64(key string, predicate getter.Int64Predicate) bool {
+	if b, err := obj.GetFieldInt64(key); err == nil {
 		return predicate(b)
 	}
-
-	first := key
-	index := strings.Index(key, ".")
-	if index != -1 {
-		first = key[:index]
-	}
-
-	switch first {
-	case "ExternalIDsMeta":
-		if index != -1 && obj.ExternalIDsMeta != nil {
-			return obj.ExternalIDsMeta.MatchBool(key[index+1:], predicate)
-		}
-	case "OtherConfigMeta":
-		if index != -1 && obj.OtherConfigMeta != nil {
-			return obj.OtherConfigMeta.MatchBool(key[index+1:], predicate)
-		}
-	case "StatusMeta":
-		if index != -1 && obj.StatusMeta != nil {
-			return obj.StatusMeta.MatchBool(key[index+1:], predicate)
-		}
-	}
 	return false
 }
 
-func (obj *Connection) MatchInt64(key string, predicate getter.Int64Predicate) bool {
-	first := key
-	index := strings.Index(key, ".")
-	if index != -1 {
-		first = key[:index]
-	}
-
-	switch first {
-
-	case "ExternalIDsMeta":
-		if index != -1 && obj.ExternalIDsMeta != nil {
-			return obj.ExternalIDsMeta.MatchInt64(key[index+1:], predicate)
-		}
-	case "OtherConfigMeta":
-		if index != -1 && obj.OtherConfigMeta != nil {
-			return obj.OtherConfigMeta.MatchInt64(key[index+1:], predicate)
-		}
-	case "StatusMeta":
-		if index != -1 && obj.StatusMeta != nil {
-			return obj.StatusMeta.MatchInt64(key[index+1:], predicate)
-		}
-	}
-	return false
-}
-
-func (obj *Connection) MatchString(key string, predicate getter.StringPredicate) bool {
+func (obj *ConnectionInfo) MatchString(key string, predicate getter.StringPredicate) bool {
 	if b, err := obj.GetFieldString(key); err == nil {
 		return predicate(b)
 	}
-
-	first := key
-	index := strings.Index(key, ".")
-	if index != -1 {
-		first = key[:index]
-	}
-
-	switch first {
-
-	case "ExternalIDs":
-		if obj.ExternalIDs != nil {
-			if index == -1 {
-				for _, v := range obj.ExternalIDs {
-					if predicate(v) {
-						return true
-					}
-				}
-			} else if v, found := obj.ExternalIDs[key[index+1:]]; found {
-				return predicate(v)
-			}
-		}
-	case "OtherConfig":
-		if obj.OtherConfig != nil {
-			if index == -1 {
-				for _, v := range obj.OtherConfig {
-					if predicate(v) {
-						return true
-					}
-				}
-			} else if v, found := obj.OtherConfig[key[index+1:]]; found {
-				return predicate(v)
-			}
-		}
-	case "Status":
-		if obj.Status != nil {
-			if index == -1 {
-				for _, v := range obj.Status {
-					if predicate(v) {
-						return true
-					}
-				}
-			} else if v, found := obj.Status[key[index+1:]]; found {
-				return predicate(v)
-			}
-		}
-	case "ExternalIDsMeta":
-		if index != -1 && obj.ExternalIDsMeta != nil {
-			return obj.ExternalIDsMeta.MatchString(key[index+1:], predicate)
-		}
-	case "OtherConfigMeta":
-		if index != -1 && obj.OtherConfigMeta != nil {
-			return obj.OtherConfigMeta.MatchString(key[index+1:], predicate)
-		}
-	case "StatusMeta":
-		if index != -1 && obj.StatusMeta != nil {
-			return obj.StatusMeta.MatchString(key[index+1:], predicate)
-		}
-	}
 	return false
 }
 
-func (obj *Connection) GetField(key string) (interface{}, error) {
+func (obj *ConnectionInfo) GetField(key string) (interface{}, error) {
 	if s, err := obj.GetFieldString(key); err == nil {
 		return s, nil
 	}
 
-	if b, err := obj.GetFieldBool(key); err == nil {
-		return b, nil
-	}
-
-	first := key
-	index := strings.Index(key, ".")
-	if index != -1 {
-		first = key[:index]
-	}
-
-	switch first {
-	case "InactivityProbe":
-		if obj.InactivityProbe != nil {
-			if index != -1 {
-			} else {
-				var results []interface{}
-				for _, obj := range obj.InactivityProbe {
-					results = append(results, obj)
-				}
-				return results, nil
-			}
-		}
-	case "MaxBackoff":
-		if obj.MaxBackoff != nil {
-			if index != -1 {
-			} else {
-				var results []interface{}
-				for _, obj := range obj.MaxBackoff {
-					results = append(results, obj)
-				}
-				return results, nil
-			}
-		}
-	case "ExternalIDsMeta":
-		if obj.ExternalIDsMeta != nil {
-			if index != -1 {
-				return obj.ExternalIDsMeta.GetField(key[index+1:])
-			} else {
-				return obj.ExternalIDsMeta, nil
-			}
-		}
-	case "OtherConfigMeta":
-		if obj.OtherConfigMeta != nil {
-			if index != -1 {
-				return obj.OtherConfigMeta.GetField(key[index+1:])
-			} else {
-				return obj.OtherConfigMeta, nil
-			}
-		}
-	case "StatusMeta":
-		if obj.StatusMeta != nil {
-			if index != -1 {
-				return obj.StatusMeta.GetField(key[index+1:])
-			} else {
-				return obj.StatusMeta, nil
-			}
-		}
-
+	if i, err := obj.GetFieldInt64(key); err == nil {
+		return i, nil
 	}
 	return nil, getter.ErrFieldNotFound
 }

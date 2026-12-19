@@ -15,58 +15,81 @@
  *
  */
 
-package openflow
+package ovsdb
 
 import (
-	"github.com/skydive-project/goloxi"
+	"errors"
+	"time"
+
+	goloxi "github.com/skydive-project/goloxi"
 	"github.com/skydive-project/goloxi/of13"
+	"github.com/skydive-project/goloxi/of15"
+	"github.com/skydive-project/skydive/openflow"
 )
 
-// OpenFlow13 implements the 1.3 OpenFlow protocol basic methods
-var OpenFlow13 OpenFlow13Protocol
-
-// OpenFlow13Protocol implements the basic methods for OpenFlow 1.3
-type OpenFlow13Protocol struct {
+type of13Handler struct {
+	openflow.OpenFlow13Protocol
+	probe *ofProbe
 }
 
-// String returns the OpenFlow protocol version as a string
-func (p OpenFlow13Protocol) String() string {
-	return "OpenFlow 1.3"
+func (h *of13Handler) OnMessage(msg goloxi.Message) {
+	switch t := msg.(type) {
+	case *of13.FlowStatsReply: // Received with ticker and in response to requests
+		now := time.Now().UTC()
+		for _, entry := range t.GetEntries() {
+			var actions, writeActions []goloxi.IAction
+			var gotoTable uint8
+			for _, instruction := range entry.GetInstructions() {
+				if instruction, ok := instruction.(of13.IInstructionApplyActions); ok {
+					actions = append(actions, instruction.GetActions()...)
+				}
+				if instruction, ok := instruction.(*of13.InstructionWriteActions); ok {
+					writeActions = append(writeActions, instruction.GetActions()...)
+				}
+				if instruction, ok := instruction.(*of13.InstructionGotoTable); ok {
+					gotoTable = instruction.GetTableId()
+				}
+			}
+
+			rule, err := newOfRule(entry.Cookie, entry.TableId, entry.Priority, entry.IdleTimeout, entry.HardTimeout, 0, of15.FlowModFlags(0), &entry.Match, actions, writeActions, gotoTable)
+			if err != nil {
+				h.probe.Ctx.Logger.Error(err)
+				return
+			}
+
+			stats := Stats{PacketCount: int64(entry.PacketCount), ByteCount: int64(entry.ByteCount)}
+			h.probe.handleFlowStats(t.GetXid(), rule, actions, writeActions, stats, now, h.probe.lastUpdateMetric)
+		}
+
+		h.probe.lastUpdateMetric = now
+	}
 }
 
-// GetVersion returns the OpenFlow protocol wire version
-func (p OpenFlow13Protocol) GetVersion() uint8 {
-	return goloxi.VERSION_1_3
+func (h *of13Handler) NewGroupForwardRequest() (goloxi.Message, error) {
+	return nil, errors.New("Not supported on OpenFlow 1.3")
 }
 
-// NewHello returns a new hello message
-func (p OpenFlow13Protocol) NewHello(versionBitmap uint32) goloxi.Message {
-	msg := of13.NewHello()
-	elem := of13.NewHelloElemVersionbitmap()
-	elem.Length = 8
-	bitmap := of13.NewUint32()
-	bitmap.Value = versionBitmap
-	elem.Bitmaps = append(elem.Bitmaps, bitmap)
-	msg.Elements = append(msg.Elements, elem)
-	return msg
+func (h *of13Handler) NewRoleRequest() (goloxi.Message, error) {
+	return nil, errors.New("Not supported on OpenFlow 1.3")
 }
 
-// NewEchoRequest returns a new echo request message
-func (p OpenFlow13Protocol) NewEchoRequest() goloxi.Message {
-	return of13.NewEchoRequest()
+func (h *of13Handler) NewFlowStatsRequest(match Match) (goloxi.Message, error) {
+	request := of13.NewFlowStatsRequest()
+	request.TableId = of13.OFPTTAll
+	request.OutPort = of13.OFPPAny
+	request.OutGroup = of13.OFPGAny
+	if match == nil {
+		request.Match = *of13.NewMatchV3()
+		request.Match.Length = 4
+		request.Match.Type = of13.OFPMTOXM
+	} else {
+		request.Match.SetLength(match.GetLength())
+		request.Match.SetType(match.GetType())
+		request.Match.SetOxmList(match.GetOxmList())
+	}
+	return request, nil
 }
 
-// NewEchoReply returns a new echo reply message
-func (p OpenFlow13Protocol) NewEchoReply() goloxi.Message {
-	return of13.NewEchoReply()
-}
-
-// NewBarrierRequest returns a new barrier request message
-func (p OpenFlow13Protocol) NewBarrierRequest() goloxi.Message {
-	return of13.NewBarrierRequest()
-}
-
-// DecodeMessage parses an OpenFlow message
-func (p OpenFlow13Protocol) DecodeMessage(data []byte) (goloxi.Message, error) {
-	return of13.DecodeMessage(data)
+func (h *of13Handler) NewGroupDescStatsRequest() (goloxi.Message, error) {
+	return of13.NewGroupDescStatsRequest(), nil
 }

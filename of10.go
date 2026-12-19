@@ -15,51 +15,68 @@
  *
  */
 
-package openflow
+package ovsdb
 
 import (
-	"github.com/skydive-project/goloxi"
+	"github.com/davecgh/go-spew/spew"
+	goloxi "github.com/skydive-project/goloxi"
 	"github.com/skydive-project/goloxi/of10"
+	"github.com/skydive-project/goloxi/of14"
+	"github.com/skydive-project/skydive/openflow"
 )
 
-// OpenFlow10 implements the 1.0 OpenFlow protocol basic methods
-var OpenFlow10 OpenFlow10Protocol
-
-// OpenFlow10Protocol implements the basic methods for OpenFlow 1.0
-type OpenFlow10Protocol struct {
+type of10Handler struct {
+	openflow.OpenFlow10Protocol
+	probe *ofProbe
 }
 
-// String returns the OpenFlow protocol version as a string
-func (p OpenFlow10Protocol) String() string {
-	return "OpenFlow 1.0"
-}
+func (h *of10Handler) OnMessage(msg goloxi.Message) {
+	probe := h.probe
+	switch t := msg.(type) {
+	case *of10.NiciraFlowMonitorReply: // Received on connection and on events
+		probe.Ctx.Logger.Debugf("Handling flow monitor %s", spew.Sdump(t))
+		nxm2oxm := func(nxm of14.INiciraMatch, matchLen uint16) *of14.MatchV3 {
+			oxm := of14.NewMatchV3()
+			for _, e := range nxm.GetNxmEntries() {
+				oxm.OxmList = append(oxm.OxmList, e)
+			}
+			oxm.Length = matchLen + 4
+			oxm.Type = of14.OFPMTOXM
+			return oxm
+		}
 
-// GetVersion returns the OpenFlow protocol wire version
-func (p OpenFlow10Protocol) GetVersion() uint8 {
-	return goloxi.VERSION_1_0
-}
+		for _, update := range t.Updates {
+			switch u := update.(type) {
+			case *of10.NiciraFlowUpdateFullAdd:
+				rule, err := newOfRule(u.Cookie, u.TableId, u.Priority, u.IdleTimeout, u.HardTimeout, 0, of14.FlowModFlags(0), nxm2oxm(&u.Match, u.MatchLen), u.Actions, nil, 0)
+				if err != nil {
+					probe.Ctx.Logger.Errorf("Failed to parse update: %s", err)
+					continue
+				}
+				msg, _ := probe.handler.NewFlowStatsRequest(nxm2oxm(&u.Match, u.MatchLen))
+				probe.client.PrepareMessage(msg)
+				probe.Lock()
+				probe.requests[msg.GetXid()] = rule
+				probe.Unlock()
+				probe.client.SendMessage(msg)
+			case *of10.NiciraFlowUpdateFullDeleted:
+				monitorRule, err := newOfRule(u.Cookie, u.TableId, u.Priority, u.IdleTimeout, u.HardTimeout, 0, of14.FlowModFlags(0), nxm2oxm(&u.Match, u.MatchLen), u.Actions, nil, 0)
+				if err != nil {
+					probe.Ctx.Logger.Errorf("Failed to parse update: %s", err)
+					continue
+				}
+				monitorID := monitorRule.GetID(probe.Ctx.Graph.GetHost(), probe.bridge)
+				probe.Lock()
+				ruleID := probe.rules[monitorID]
+				delete(probe.rules, monitorID)
+				probe.Unlock()
 
-// NewHello returns a new hello message
-func (p OpenFlow10Protocol) NewHello(versionBitmap uint32) goloxi.Message {
-	return of10.NewHello()
-}
-
-// NewEchoRequest returns a new echo request message
-func (p OpenFlow10Protocol) NewEchoRequest() goloxi.Message {
-	return of10.NewEchoRequest()
-}
-
-// NewEchoReply returns a new echo reply message
-func (p OpenFlow10Protocol) NewEchoReply() goloxi.Message {
-	return of10.NewEchoReply()
-}
-
-// NewBarrierRequest returns a new barrier request message
-func (p OpenFlow10Protocol) NewBarrierRequest() goloxi.Message {
-	return of10.NewBarrierRequest()
-}
-
-// DecodeMessage parses an OpenFlow message
-func (p OpenFlow10Protocol) DecodeMessage(data []byte) (goloxi.Message, error) {
-	return of10.DecodeMessage(data)
+				probe.Ctx.Graph.Lock()
+				if n := probe.Ctx.Graph.GetNode(ruleID); n != nil {
+					probe.Ctx.Graph.DelNode(n)
+				}
+				probe.Ctx.Graph.Unlock()
+			}
+		}
+	}
 }

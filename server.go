@@ -1,7 +1,5 @@
-// +build packetinject
-
 /*
- * Copyright (C) 2016 Red Hat, Inc.
+ * Copyright (C) 2018 Red Hat, Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,150 +15,205 @@
  *
  */
 
-package packetinjector
+package ui
 
 import (
-	"errors"
-	"syscall"
-	"time"
+	"html/template"
+	"io/ioutil"
+	"mime"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
 
-	"github.com/google/gopacket/layers"
-	"github.com/skydive-project/skydive/flow"
-	"github.com/skydive-project/skydive/graffiti/api/rest"
-	"github.com/skydive-project/skydive/graffiti/getter"
-	"github.com/skydive-project/skydive/graffiti/graph"
+	auth "github.com/abbot/go-http-auth"
+
+	shttp "github.com/skydive-project/skydive/graffiti/http"
 	"github.com/skydive-project/skydive/graffiti/logging"
-	"github.com/skydive-project/skydive/graffiti/ondemand"
-	"github.com/skydive-project/skydive/rawsocket"
-	"github.com/skydive-project/skydive/topology"
+	"github.com/skydive-project/skydive/graffiti/rbac"
+	"github.com/skydive-project/skydive/statics"
 )
 
-func (o *onDemandPacketInjectServer) CreateTask(srcNode *graph.Node, resource rest.Resource) (ondemand.Task, error) {
-	logging.GetLogger().Debugf("Registering packet injection %s on %s", resource.GetID(), srcNode.ID)
+// ExtraAssetPrefix is used for extra assets
+const ExtraAssetPrefix = "/extra-statics"
 
-	pp := resource.(*PacketInjectionRequest)
-
-	encapType, _ := srcNode.GetFieldString("EncapType")
-
-	protocol := rawsocket.AllPackets
-	layerType, _ := flow.GetFirstLayerType(encapType)
-	switch layerType {
-	case flow.LayerTypeRawIP, layers.LayerTypeIPv4, layers.LayerTypeIPv6:
-		protocol = rawsocket.OnlyIPPackets
-	}
-
-	ifName, err := srcNode.GetFieldString("Name")
-	if err != nil {
-		return nil, errors.New("Source node has no name")
-	}
-
-	_, nsPath, err := topology.NamespaceFromNode(o.graph, srcNode)
-	if err != nil {
-		return nil, err
-	}
-
-	var rawSocket *rawsocket.RawSocket
-	if nsPath != "" {
-		rawSocket, err = rawsocket.NewRawSocketInNs(nsPath, ifName, protocol)
-	} else {
-		rawSocket, err = rawsocket.NewRawSocket(ifName, protocol)
-	}
-	if err != nil {
-		return nil, err
-	}
-
-	var packetForger PacketForger
-	if len(pp.Pcap) > 0 {
-		packetForger, err = NewPcapPacketGenerator(pp)
-	} else {
-		encapType, _ := srcNode.GetFieldString("EncapType")
-		packetForger, err = NewForgedPacketGenerator(pp, encapType)
-	}
-
-	metadata := &InjectionMetadata{
-		PacketInjectionRequest: *pp,
-		ID:                     pp.UUID,
-		State:                  "active",
-	}
-
-	if o.graph.UpdateMetadata(srcNode, "PacketInjections", func(obj interface{}) bool {
-		captures := obj.(*Injections)
-		*captures = append(*captures, metadata)
-		return true
-	}) == getter.ErrFieldNotFound {
-		o.graph.AddMetadata(srcNode, "PacketInjections", &Injections{metadata})
-	}
-
-	packetSource := packetForger.PacketSource()
-	packetCount := int64(0)
-	cancel := make(chan bool, 1)
-
-	go func() {
-		ticker := time.NewTicker(3 * time.Second)
-		defer ticker.Stop()
-
-	InjectLoop:
-		for {
-			select {
-			case packet := <-packetSource:
-				if packet == nil {
-					break InjectLoop
-				}
-
-				if packet.gopacket != nil {
-					logging.GetLogger().Debugf("Injecting packet %+v (%d bytes) on interface %s", packet.gopacket, len(packet.data), ifName)
-				} else {
-					logging.GetLogger().Debugf("Injecting packet (%d bytes) on interface %s", len(packet.data), ifName)
-				}
-
-				if _, err := rawSocket.Write(packet.data); err != nil {
-					if err == syscall.ENXIO {
-						logging.GetLogger().Warningf("Write error on interface %s: %s", ifName, err)
-					} else {
-						logging.GetLogger().Errorf("Write error on interface %s: %s", ifName, err)
-					}
-				}
-				packetCount++
-			case <-cancel:
-				break InjectLoop
-			case <-ticker.C:
-				o.graph.Lock()
-				o.graph.UpdateMetadata(srcNode, "PacketInjections", func(obj interface{}) bool {
-					metadata.PacketCount = packetCount
-					return true
-				})
-				o.graph.Unlock()
-			}
-		}
-
-		o.graph.Lock()
-		o.graph.UpdateMetadata(srcNode, "PacketInjections", func(obj interface{}) bool {
-			injections := obj.(*Injections)
-			for i, injection := range *injections {
-				if injection.UUID == pp.UUID {
-					if len(*injections) <= 1 {
-						o.graph.DelMetadata(srcNode, "PacketInjections")
-						return false
-					}
-					*injections = append((*injections)[:i], (*injections)[i+1:]...)
-					return true
-				}
-			}
-			return false
-		})
-		o.graph.Unlock()
-
-		packetForger.Close()
-		rawSocket.Close()
-	}()
-
-	return cancel, nil
+// ExtraAsset describes an extra asset to by exported by the server
+type ExtraAsset struct {
+	Filename string
+	Ext      string
+	Content  []byte
 }
 
-func (o *onDemandPacketInjectServer) RemoveTask(n *graph.Node, resource rest.Resource, task ondemand.Task) error {
-	logging.GetLogger().Debugf("Unregister packet injection %s on %s", n.ID, resource.GetID())
+// Server describes the HTTP server for the Skydive UI
+// Extra assets to be served by the server can be specified
+// Global var is a map of variables that will be used
+// when processing Golang templates for the page
+type Server struct {
+	sync.RWMutex
+	httpServer  *shttp.Server
+	extraAssets map[string]ExtraAsset
+	globalVars  map[string]interface{}
+}
 
-	cancel := task.(chan bool)
-	cancel <- true
-	return nil
+// AddGlobalVar adds a global variable with the provided name and value
+func (s *Server) AddGlobalVar(key string, v interface{}) {
+	s.Lock()
+	s.globalVars[key] = v
+	s.Unlock()
+}
+
+func (s *Server) loadExtraAssets(folder, prefix string) {
+	files := []string{}
+
+	err := filepath.Walk(folder, func(path string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+
+		if info.IsDir() {
+			return nil
+		}
+
+		files = append(files, strings.TrimPrefix(path, folder))
+		return nil
+	})
+
+	if err != nil {
+		logging.GetLogger().Errorf("Unable to load extra assets from %s: %s", folder, err)
+		return
+	}
+
+	for _, file := range files {
+		path := filepath.Join(folder, file)
+
+		data, err := ioutil.ReadFile(path)
+		if err != nil {
+			logging.GetLogger().Errorf("Unable to load extra asset %s: %s", path, err)
+			return
+		}
+
+		ext := filepath.Ext(path)
+
+		key := strings.TrimPrefix(filepath.Join(prefix, file), "/")
+		logging.GetLogger().Debugf("Added extra static assert: %s", key)
+		s.extraAssets[key] = ExtraAsset{
+			Filename: filepath.Join(prefix, file),
+			Ext:      ext,
+			Content:  data,
+		}
+	}
+}
+
+func (s *Server) readStatics(upath string) (content []byte, err error) {
+	if asset, ok := s.extraAssets[upath]; ok {
+		logging.GetLogger().Debugf("Fetch disk asset: %s", upath)
+		content = asset.Content
+	} else if content, err = statics.Asset(upath); err != nil {
+		logging.GetLogger().Debugf("Fetch embedded asset: %s", upath)
+	}
+	return
+}
+
+func (s *Server) serveStatics() func(w http.ResponseWriter, r *http.Request) {
+	return func(w http.ResponseWriter, r *http.Request) {
+		upath := "statics" + r.URL.Path
+
+		content, err := s.readStatics(upath)
+		if err != nil {
+			logging.GetLogger().Errorf("Unable to find the asset %s", upath)
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+
+		ext := filepath.Ext(upath)
+		ct := mime.TypeByExtension(ext)
+
+		shttp.SetTLSHeader(w, r)
+		w.Header().Set("Content-Type", ct+"; charset=UTF-8")
+		w.WriteHeader(http.StatusOK)
+		w.Write(content)
+	}
+}
+
+// ServeIndex servers the index page
+func (s *Server) ServeIndex(index string, baseURL string) func(w http.ResponseWriter, r *auth.AuthenticatedRequest) {
+	return func(w http.ResponseWriter, r *auth.AuthenticatedRequest) {
+		username := r.Username
+		if username == "" {
+			username = "admin"
+		}
+
+		permissions, err := rbac.GetPermissionsForUser(username)
+		if err != nil {
+			logging.GetLogger().Errorf("Unable to execute index template: %s", err)
+			return
+		}
+
+		html, err := s.readStatics(index)
+		if err != nil {
+			logging.GetLogger().Error("Unable to find the asset index.html")
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+
+		s.RLock()
+		defer s.RUnlock()
+
+		data := struct {
+			ExtraAssets map[string]ExtraAsset
+			GlobalVars  interface{}
+			Permissions []rbac.Permission
+			BaseURL     string
+		}{
+			ExtraAssets: s.extraAssets,
+			GlobalVars:  s.globalVars,
+			Permissions: permissions,
+			BaseURL:     baseURL,
+		}
+
+		shttp.SetTLSHeader(w, &r.Request)
+		w.Header().Set("Content-Type", "text/html; charset=UTF-8")
+		w.WriteHeader(http.StatusOK)
+
+		tmpl := template.Must(template.New("index").Delims("<<", ">>").Parse(string(html)))
+		if err := tmpl.Execute(w, data); err != nil {
+			logging.GetLogger().Criticalf("Unable to execute index template: %s", err)
+		}
+	}
+}
+
+// NewServer returns a new Web server that serves the Skydive UI
+func NewServer(server *shttp.Server, assetsFolder string) *Server {
+	router := server.Router
+	s := &Server{
+		extraAssets: make(map[string]ExtraAsset),
+		globalVars:  make(map[string]interface{}),
+		httpServer:  server,
+	}
+
+	if assetsFolder != "" {
+		s.loadExtraAssets(assetsFolder, ExtraAssetPrefix)
+	}
+
+	// server index for the following url as the client side will redirect
+	// the user to the correct page
+	routes := []shttp.Route{
+		{Path: "/", Method: "GET", HandlerFunc: s.ServeIndex("statics/ui/index.html", "/ui/")},
+		{Path: "/ui/", Method: "GET", HandlerFunc: s.ServeIndex("statics/ui/index.html", "/ui/")},
+		{Path: "/ui/login", Method: "GET", HandlerFunc: s.ServeIndex("statics/ui/index.html", "/ui/")},
+		{Path: "/ui/topology", Method: "GET", HandlerFunc: s.ServeIndex("statics/ui/index.html", "/ui/")},
+		{Path: "/ui/preference", Method: "GET", HandlerFunc: s.ServeIndex("statics/ui/index.html", "/ui/")},
+		{Path: "/ui/status", Method: "GET", HandlerFunc: s.ServeIndex("statics/ui/index.html", "/ui/")},
+	}
+	server.RegisterRoutes(routes, shttp.NewNoAuthenticationBackend())
+
+	router.PathPrefix("/ui/").HandlerFunc(s.serveStatics())
+	router.PathPrefix(ExtraAssetPrefix).HandlerFunc(s.serveStatics())
+
+	// v2
+	router.HandleFunc("/ui_v2", shttp.NoAuthenticationWrap(s.ServeIndex("statics/ui_v2/index.html", "/ui_v2/")))
+	router.PathPrefix("/ui_v2/").HandlerFunc(s.serveStatics())
+
+	return s
 }
