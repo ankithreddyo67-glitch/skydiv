@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2018 Red Hat, Inc.
+ * Copyright (C) 2016 Red Hat, Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,326 +15,288 @@
  *
  */
 
-package openflow
+package packetinjector
 
 import (
-	"bufio"
-	"context"
-	"crypto/tls"
+	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
+	"math/rand"
 	"net"
-	"strings"
-	"sync"
-	"sync/atomic"
-	"time"
 
-	"github.com/skydive-project/goloxi"
-	"github.com/skydive-project/goloxi/of13"
+	apiServer "github.com/skydive-project/skydive/api/server"
+	"github.com/skydive-project/skydive/api/types"
+	"github.com/skydive-project/skydive/graffiti/api/rest"
+	etcd "github.com/skydive-project/skydive/graffiti/etcd/client"
+	"github.com/skydive-project/skydive/graffiti/graph"
 	"github.com/skydive-project/skydive/graffiti/logging"
+	"github.com/skydive-project/skydive/graffiti/ondemand/client"
+	ws "github.com/skydive-project/skydive/graffiti/websocket"
+	ge "github.com/skydive-project/skydive/gremlin/traversal"
+	"github.com/skydive-project/skydive/topology"
+	"github.com/skydive-project/skydive/validator"
 )
 
 const (
-	echoDuration = 3
+	min = 1024
+	max = 65535
 )
 
-var (
-	// ErrContextDone is returned what the context was done or canceled
-	ErrContextDone = errors.New("Context was terminated")
-	// ErrConnectionTimeout is returned when a timeout was reached when trying to connect
-	ErrConnectionTimeout = errors.New("Timeout while connecting")
-	// ErrReaderChannelClosed is returned when the read channel was closed
-	ErrReaderChannelClosed = errors.New("Reader channel was closed")
-)
+// Reply describes the reply to a packet injection request
+type Reply struct {
+	TrackingID string
+	Error      string
+}
 
-// Client describes an OpenFlow client
+// Client describes a packet injector client
 type Client struct {
-	sync.RWMutex
-	conn               net.Conn
-	addr               string
-	tlsConfig          *tls.Config
-	reader             *bufio.Reader
-	msgChan            chan (goloxi.Message)
-	listeners          []Listener
-	xid                uint32
-	protocol           Protocol
-	supportedProtocols []Protocol
+	etcd.MasterElection
+	pool      ws.StructSpeakerPool
+	watcher   rest.StoppableWatcher
+	graph     *graph.Graph
+	piHandler *apiServer.PacketInjectorAPI
 }
 
-// Listener defines the interface implemented by monitor listeners
-type Listener interface {
-	OnMessage(goloxi.Message)
+type onDemandPacketInjectionHandler struct {
+	graph *graph.Graph
 }
 
-func (c *Client) connect(addr string) (net.Conn, error) {
-	var protocol string
-
-	parts := strings.SplitN(addr, ":", 2)
-	if len(parts) > 1 {
-		protocol = parts[0]
-		addr = parts[1]
-	} else {
-		protocol = "unix"
-		if !strings.HasPrefix(addr, "/") {
-			addr = fmt.Sprintf("/var/run/openvswitch/%s.mgmt", addr)
+func (h *onDemandPacketInjectionHandler) getNode(gremlinQuery string) *graph.Node {
+	values := h.applyGremlinExpr(gremlinQuery)
+	for _, value := range values {
+		switch value.(type) {
+		case *graph.Node:
+			return value.(*graph.Node)
+		default:
+			return nil
 		}
 	}
-
-	switch protocol {
-	case "tcp":
-		return net.Dial(protocol, addr)
-	case "ssl":
-		return tls.Dial("tcp", addr, c.tlsConfig)
-	case "unix":
-		raddr, err := net.ResolveUnixAddr("unix", addr)
-		if err != nil {
-			return nil, err
-		}
-		return net.DialUnix("unix", nil, raddr)
-	default:
-		return nil, fmt.Errorf("Unsupported connection scheme '%s'", protocol)
-	}
+	return nil
 }
 
-func (c *Client) handshake() (Protocol, error) {
-	var ownBitmap uint32
+func (h *onDemandPacketInjectionHandler) createRequest(nodeID graph.Identifier, pi *types.PacketInjection) (string, *PacketInjectionRequest, error) {
+	h.graph.RLock()
+	defer h.graph.RUnlock()
 
-	protocol := c.supportedProtocols[len(c.supportedProtocols)-1]
-	for _, supportedProtocol := range c.supportedProtocols {
-		ownBitmap |= 1 << supportedProtocol.GetVersion()
+	srcNode := h.graph.GetNode(graph.Identifier(nodeID))
+	if srcNode == nil {
+		return "", nil, errors.New("Not able to find a source node")
 	}
 
-	if err := c.SendMessage(protocol.NewHello(ownBitmap)); err != nil {
-		return nil, err
+	var dstNode *graph.Node
+	if pi.Dst != "" {
+		dstNode = h.getNode(pi.Dst)
 	}
 
-	header, data, err := c.readMessage()
-	if err != nil {
-		return nil, err
+	srcMAC, _ := net.ParseMAC(pi.SrcMAC)
+	dstMAC, _ := net.ParseMAC(pi.DstMAC)
+
+	pir := &PacketInjectionRequest{
+		BasicResource: rest.BasicResource{
+			UUID: pi.UUID,
+		},
+		SrcIP:            net.ParseIP(pi.SrcIP),
+		SrcMAC:           srcMAC,
+		SrcPort:          pi.SrcPort,
+		DstIP:            net.ParseIP(pi.DstIP),
+		DstMAC:           dstMAC,
+		DstPort:          pi.DstPort,
+		Type:             pi.Type,
+		Payload:          pi.Payload,
+		Pcap:             pi.Pcap,
+		Count:            pi.Count,
+		Interval:         pi.Interval,
+		ICMPID:           pi.ICMPID,
+		Mode:             pi.Mode,
+		IncrementPayload: pi.IncrementPayload,
+		TTL:              pi.TTL,
 	}
 
-	if header.Type != goloxi.OFPTHello {
-		return nil, fmt.Errorf("Expected a first message of type Hello")
+	if len(pir.Mode) == 0 {
+		pir.Mode = types.PIModeUniqPerNode
 	}
 
-	switch {
-	case header.Version == protocol.GetVersion():
-		return protocol, nil
-	case header.Version < protocol.GetVersion():
-		for _, protocol := range c.supportedProtocols {
-			if header.Version == protocol.GetVersion() {
-				return protocol, nil
-			}
+	if len(pir.Pcap) == 0 {
+		ipField := "IPV4"
+		if pir.Type == "icmp6" || pir.Type == "tcp6" || pir.Type == "udp6" {
+			ipField = "IPV6"
 		}
-	case header.Version > protocol.GetVersion():
-		// Since OpenFlow 1.3, Hello message can include bitmaps of the supported versions.
-		// If this bitmap is provided, the negotiated version is the highest one supported
-		// by both sides
-		if header.Version >= goloxi.VERSION_1_3 && len(data) > 8 {
-			if msg, err := of13.DecodeHello(nil, goloxi.NewDecoder(data[8:])); err == nil {
-				for _, element := range msg.GetElements() {
-					if peerBitmaps, ok := element.(*of13.HelloElemVersionbitmap); ok && len(peerBitmaps.GetBitmaps()) > 0 {
-						peerBitmap := peerBitmaps.GetBitmaps()[0].Value
-						for i := uint8(31); i >= 0; i-- {
-							if peerBitmap&(1<<i) != 0 {
-								for _, supportedProtocol := range c.supportedProtocols {
-									if i == supportedProtocol.GetVersion() {
-										logging.GetLogger().Debugf("Negotiated version %d", i)
-										return protocol, nil
-									}
-								}
-							}
-						}
-					}
+
+		if pir.SrcIP == nil {
+			ips, _ := srcNode.GetFieldStringList("Neutron." + ipField)
+			if len(ips) == 0 {
+				ips, _ = srcNode.GetFieldStringList(ipField)
+				if len(ips) == 0 {
+					return "", nil, errors.New("No source IP in node and user input")
 				}
 			}
-		} else {
-			// Otherwise, the negotiated version is the lowest version
-			return protocol, nil
+			pir.SrcIP, _, _ = net.ParseCIDR(ips[0])
+		}
+
+		if pir.DstIP == nil {
+			if dstNode != nil {
+				ips, _ := dstNode.GetFieldStringList("Neutron." + ipField)
+				if len(ips) == 0 {
+					ips, _ = dstNode.GetFieldStringList(ipField)
+					if len(ips) == 0 {
+						return "", nil, errors.New("No dest IP in node and user input")
+					}
+				}
+				pir.DstIP, _, _ = net.ParseCIDR(ips[0])
+			} else {
+				return "", nil, errors.New("Not able to find a dest node and dest IP also empty")
+			}
+		}
+
+		var err error
+		if pir.SrcMAC == nil {
+			if srcNode != nil {
+				mac, _ := srcNode.GetFieldString("ExtID.attached-mac")
+				if mac == "" {
+					mac, _ = srcNode.GetFieldString("MAC")
+					if mac == "" {
+						return "", nil, errors.New("No source MAC in node and user input")
+					}
+				}
+				if pir.SrcMAC, err = net.ParseMAC(mac); err != nil {
+					return "", nil, err
+				}
+			} else {
+				return "", nil, errors.New("Not able to find a source node and source MAC also empty")
+			}
+		}
+
+		if pir.DstMAC == nil {
+			var dstMAC string
+			if nextHop, err := topology.GetNextHop(srcNode, pir.DstIP); err != nil || nextHop.MAC == "" {
+				if dstNode != nil {
+					if dstMAC, _ = dstNode.GetFieldString("ExtID.attached-mac"); dstMAC == "" {
+						dstMAC, _ = dstNode.GetFieldString("MAC")
+					}
+				}
+			} else {
+				dstMAC = nextHop.MAC
+			}
+
+			if pir.DstMAC, err = net.ParseMAC(dstMAC); err != nil {
+				return "", nil, errors.New("Failed to resolve destination MAC address")
+			}
+		}
+
+		if pir.Type == "tcp4" || pir.Type == "tcp6" {
+			if pir.SrcPort == 0 {
+				pir.SrcPort = uint16(rand.Int63n(max-min) + min)
+			}
+			if pir.DstPort == 0 {
+				pir.DstPort = uint16(rand.Int63n(max-min) + min)
+			}
 		}
 	}
 
-	return nil, fmt.Errorf("Unsupported protocol version %d", protocol.GetVersion())
-}
-
-func (c *Client) handleLoop(ctx context.Context) error {
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-
-	echoTicker := time.NewTicker(time.Second * echoDuration)
-	defer echoTicker.Stop()
-
-	for {
-		select {
-		case <-ctx.Done():
-			logging.GetLogger().Debugf("Context was cancelled")
-			return ErrContextDone
-		case <-echoTicker.C:
-			c.SendEcho()
-		case msg, ok := <-c.msgChan:
-			if !ok {
-				logging.GetLogger().Error(ErrReaderChannelClosed)
-				return ErrReaderChannelClosed
-			}
-
-			c.dispatchMessage(msg)
-
-			if msg.MessageType() == goloxi.OFPTEchoRequest {
-				c.SendMessage(c.protocol.NewEchoReply())
-			}
-		}
+	if errs := validator.Validate("packetinjectionrequest", pir); errs != nil {
+		return "", nil, fmt.Errorf("All the params were not set properly: %s", errs)
 	}
+
+	return srcNode.Host, pir, nil
 }
 
-func (c *Client) dispatchMessage(msg goloxi.Message) {
-	c.RLock()
-	for _, listener := range c.listeners {
-		listener.OnMessage(msg)
+func (h *onDemandPacketInjectionHandler) DecodeMessage(msg json.RawMessage) (rest.Resource, error) {
+	var pi PacketInjectionRequest
+	if err := json.Unmarshal(msg, &pi); err != nil {
+		return nil, fmt.Errorf("Unable to decode packet injection: %s", err)
 	}
-	c.RUnlock()
+	return &pi, nil
 }
 
-func (c *Client) readMessage() (*goloxi.Header, []byte, error) {
-	c.conn.SetReadDeadline(time.Now().Add(30 * time.Second))
-	data, err := c.reader.Peek(8)
+func (h *onDemandPacketInjectionHandler) EncodeMessage(nodeID graph.Identifier, resource rest.Resource) (json.RawMessage, error) {
+	_, request, err := h.createRequest(nodeID, resource.(*types.PacketInjection))
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
-	header := &goloxi.Header{}
-	if err := header.Decode(goloxi.NewDecoder(data)); err != nil {
-		return nil, nil, err
-	}
-
-	data = make([]byte, header.Length)
-	_, err = io.ReadFull(c.reader, data)
-	if err != nil {
-		return nil, nil, fmt.Errorf("Failed to read full OpenFlow message: %s", err)
-	}
-
-	return header, data, nil
+	bytes, err := json.Marshal(request)
+	return json.RawMessage(bytes), err
 }
 
-func (c *Client) readLoop() {
-	for {
-		_, data, err := c.readMessage()
-		if err != nil {
-			if err != io.EOF {
-				logging.GetLogger().Error(err)
+func (h *onDemandPacketInjectionHandler) CheckState(node *graph.Node, resource rest.Resource) bool {
+	injection := resource.(*types.PacketInjection)
+	if injections, err := node.GetField("PacketInjections"); err == nil {
+		for _, i := range *injections.(*Injections) {
+			if i.ID == injection.UUID && i.State == "active" {
+				return true
 			}
-			return
+		}
+	}
+	return false
+}
+
+func (h *onDemandPacketInjectionHandler) ResourceName() string {
+	return "PacketInjection"
+}
+
+func (h *onDemandPacketInjectionHandler) GetNodeResources(resource rest.Resource) []client.OnDemandNodeResource {
+	var nrs []client.OnDemandNodeResource
+
+	pi := resource.(*types.PacketInjection)
+
+	query := pi.Src
+	query += fmt.Sprintf(".Dedup('TID').Has('PacketInjections.ID', NEE('%s'))", resource.GetID())
+
+	if nodes := h.applyGremlinExpr(query); len(nodes) > 0 {
+		id := pi.ICMPID
+		srcPort := pi.SrcPort
+
+		if id == 0 {
+			id++
 		}
 
-		msg, err := c.protocol.DecodeMessage(data)
-		if err != nil {
-			logging.GetLogger().Warningf("Failed to decode message on bridge %s with %s: %s", c.addr, err, c.protocol)
-			continue
+		if srcPort == 0 {
+			srcPort++
 		}
 
-		c.msgChan <- msg
-	}
-}
+		addNrs := func(n *graph.Node) {
+			r := *pi
+			r.ICMPID = id
+			r.SrcPort = srcPort
 
-type barrier struct {
-	c chan goloxi.Message
-}
+			nrs = append(nrs, client.OnDemandNodeResource{Node: n, Resource: &r})
 
-// OnMessage is called when an OpenFlow message is received
-func (b *barrier) OnMessage(msg goloxi.Message) {
-	if msg.MessageName() == "OFPTBarrierReply" {
-		b.c <- msg
-	}
-}
-
-// PrepareMessage set the message xid and increment it
-func (c *Client) PrepareMessage(msg goloxi.Message) {
-	msg.SetXid(atomic.AddUint32(&c.xid, 1))
-}
-
-// SendMessage sends a message to the switch
-func (c *Client) SendMessage(msg goloxi.Message) error {
-	if msg.GetXid() == 0 {
-		c.PrepareMessage(msg)
-	}
-
-	isBarrier := msg.MessageName() == "OFPTBarrierRequest"
-	encoder := goloxi.NewEncoder()
-
-	if err := msg.Serialize(encoder); err != nil {
-		return err
-	}
-
-	if isBarrier {
-		b := &barrier{c: make(chan goloxi.Message, 1)}
-		c.RegisterListener(b)
-
-		_, err := c.conn.Write(encoder.Bytes())
-		if err == nil {
-			<-b.c
+			if r.Mode == types.PIModeUniqPerNode {
+				switch r.Type {
+				case types.PITypeICMP4, types.PITypeICMP6:
+					id++
+				default:
+					srcPort++
+				}
+			}
 		}
+
+		for _, i := range nodes {
+			switch i.(type) {
+			case *graph.Node:
+				addNrs(i.(*graph.Node))
+			case []*graph.Node:
+				// case of shortestpath that returns a list of nodes
+				for _, node := range i.([]*graph.Node) {
+					addNrs(node)
+				}
+			}
+		}
+	}
+
+	return nrs
+}
+
+func (h *onDemandPacketInjectionHandler) applyGremlinExpr(query string) []interface{} {
+	res, err := ge.TopologyGremlinQuery(h.graph, query)
+	if err != nil {
+		logging.GetLogger().Errorf("Gremlin %s error: %s", query, err)
 		return nil
 	}
-
-	_, err := c.conn.Write(encoder.Bytes())
-	return err
+	return res.Values()
 }
 
-// SendEcho sends an OpenFlow echo message
-func (c *Client) SendEcho() error {
-	return c.SendMessage(c.protocol.NewEchoRequest())
-}
-
-// RegisterListener registers a new listener of the received messages
-func (c *Client) RegisterListener(listener Listener) {
-	c.Lock()
-	defer c.Unlock()
-
-	c.listeners = append(c.listeners, listener)
-}
-
-// Start monitoring the OpenFlow bridge
-func (c *Client) Start(ctx context.Context) (err error) {
-	c.conn, err = c.connect(c.addr)
-	if err != nil {
-		return err
-	}
-
-	c.reader = bufio.NewReader(c.conn)
-
-	c.protocol, err = c.handshake()
-	if err != nil {
-		return err
-	}
-
-	go c.readLoop()
-	go c.handleLoop(ctx)
-
-	logging.GetLogger().Infof("Successfully connected to OpenFlow switch %s using version %d", c.addr, c.protocol.GetVersion())
-
-	return nil
-}
-
-// Stop the client
-func (c *Client) Stop() error {
-	return nil
-}
-
-// GetProtocol returns the current protocol
-func (c *Client) GetProtocol() Protocol {
-	return c.protocol
-}
-
-// NewClient returns a new OpenFlow client using either a UNIX socket or a TCP socket
-func NewClient(addr string, tlsConfig *tls.Config, protocols []Protocol) (*Client, error) {
-	if len(protocols) == 0 {
-		protocols = []Protocol{OpenFlow10, OpenFlow11, OpenFlow12, OpenFlow13, OpenFlow14, OpenFlow15}
-	}
-	client := &Client{
-		addr:               addr,
-		tlsConfig:          tlsConfig,
-		msgChan:            make(chan goloxi.Message, 500),
-		supportedProtocols: protocols,
-	}
-	return client, nil
+// NewOnDemandInjectionClient creates a new ondemand client based on API, graph and websocket
+func NewOnDemandInjectionClient(g *graph.Graph, ch rest.WatchableHandler, agentPool ws.StructSpeakerPool, subscriberPool ws.StructSpeakerPool, etcdClient *etcd.Client) *client.OnDemandClient {
+	return client.NewOnDemandClient(g, ch, agentPool, subscriberPool, etcdClient, &onDemandPacketInjectionHandler{graph: g})
 }
