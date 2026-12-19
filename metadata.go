@@ -1,8 +1,8 @@
-//go:generate go run github.com/skydive-project/skydive/graffiti/gendecoder -package github.com/skydive-project/skydive/topology/probes/blockdev
+//go:generate go run github.com/skydive-project/skydive/graffiti/gendecoder -package github.com/skydive-project/skydive/topology/probes/hardware
 //go:generate go run github.com/mailru/easyjson/easyjson $GOFILE
 
 /*
- * Copyright (C) 2019 Red Hat, Inc.
+ * Copyright (C) 2020 Sylvain Afchain
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,81 +18,43 @@
  *
  */
 
-package blockdev
+package hardware
 
 import (
-	"encoding/json"
+	json "encoding/json"
 	"fmt"
 
 	"github.com/skydive-project/skydive/graffiti/getter"
-	"github.com/skydive-project/skydive/graffiti/graph"
 )
 
-// Metadata describe the metadata of a block device
 // easyjson:json
 // gendecoder
-type Metadata struct {
-	Index        string
-	Name         string
-	Alignment    int64
-	DiscAln      int64
-	DiscGran     string
-	DiscMax      string
-	DiscZero     bool
-	Fsavail      string
-	Fssize       string
-	Fstype       string
-	FsusePercent string
-	Fsused       string
-	Group        string
-	Hctl         string
-	Hotplug      bool
-	Kname        string
-	Label        string
-	LogSec       int64
-	MajMin       string
-	MinIo        int64
-	Mode         string
-	Model        string
-	Mountpoint   string
-	OptIo        int64
-	Owner        string
-	Partflags    string
-	Partlabel    string
-	Parttype     string
-	Partuuid     string
-	Path         string
-	PhySec       int64
-	Pkname       string
-	Pttype       string
-	Ptuuid       string
-	Ra           int64
-	Rand         bool
-	Rev          string
-	Rm           bool
-	Ro           bool
-	Rota         bool
-	RqSize       int64
-	Sched        string
-	Serial       string
-	Size         string
-	State        string
-	Subsystems   string
-	Tran         string
-	Type         string
-	UUID         string
-	Vendor       string
-	Wsame        string
-	WWN          string
-	Labels       graph.Metadata `field:"Metadata"`
+type CPUInfos []*CPUInfo
+
+// CPUInfo defines host information
+// easyjson:json
+// gendecoder
+type CPUInfo struct {
+	CPU        int64  `json:"CPU,omitempty"`
+	VendorID   string `json:"VendorID,omitempty"`
+	Family     string `json:"Family,omitempty"`
+	Model      string `json:"Model,omitempty"`
+	Stepping   int64  `json:"Stepping,omitempty"`
+	PhysicalID string `json:"PhysicalID,omitempty"`
+	CoreID     string `json:"CoreID,omitempty"`
+	Cores      int64  `json:"Cores,omitempty"`
+	ModelName  string `json:"ModelName,omitempty"`
+	Mhz        int64  `json:"Mhz,omitempty"`
+	CacheSize  int64  `json:"CacheSize,omitempty"`
+	Microcode  string `json:"Microcode,omitempty"`
 }
 
 // MetadataDecoder implements a json message raw decoder
 func MetadataDecoder(raw json.RawMessage) (getter.Getter, error) {
-	var m Metadata
-	if err := json.Unmarshal(raw, &m); err != nil {
-		return nil, fmt.Errorf("unable to unmarshal block device metadata %s: %s", string(raw), err)
+	var c CPUInfos
+	if err := json.Unmarshal(raw, &c); err != nil {
+		return nil, fmt.Errorf("unable to unmarshal Hardware metadata %s: %s", string(raw), err)
 	}
 
-	return &m, nil
+	return &c, nil
 }
