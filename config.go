@@ -1,86 +1,50 @@
-package server
+/*
+ * Copyright (C) 2016 Red Hat, Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy ofthe License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specificlanguage governing permissions and
+ * limitations under the License.
+ *
+ */
+
+package config
 
 import (
-	"encoding/json"
-	"net/http"
-
-	auth "github.com/abbot/go-http-auth"
-	"github.com/gorilla/mux"
+	"fmt"
 
 	"github.com/skydive-project/skydive/config"
-	"github.com/skydive-project/skydive/graffiti/graph"
-	shttp "github.com/skydive-project/skydive/graffiti/http"
-	"github.com/skydive-project/skydive/graffiti/logging"
-	"github.com/skydive-project/skydive/graffiti/rbac"
 )
 
-type configAPI struct {
-	cfg *config.SkydiveConfig
-}
+const (
+	defaultConfigurationFile = "/etc/skydive/skydive.yml"
+)
 
-func (c *configAPI) configGet(w http.ResponseWriter, r *auth.AuthenticatedRequest) {
-	vars := mux.Vars(&r.Request)
-	key := vars["key"]
-	if !rbac.Enforce(r.Username, "config", "read") {
-		w.WriteHeader(http.StatusMethodNotAllowed)
-		return
+// LoadConfiguration from a configuration file
+// If no configuration file are given, try to load the default configuration file /etc/skydive/skydive.yml
+func LoadConfiguration(cfgBackend string, cfgFiles []string) error {
+	if len(cfgFiles) == 0 {
+		config.InitConfig(cfgBackend, []string{defaultConfigurationFile})
+		if err := config.InitLogging(); err != nil {
+			return fmt.Errorf("Failed to initialize logging system: %s", err.Error())
+		}
+		return nil
 	}
 
-	w.Header().Set("Content-Type", "application/json; charset=UTF-8")
-	value := graph.NormalizeValue(c.cfg.Get(key))
-	w.WriteHeader(http.StatusOK)
-	if err := json.NewEncoder(w).Encode(value); err != nil {
-		logging.GetLogger().Warningf("Error while writing response: %s", err)
-	}
-}
-
-func (c *configAPI) registerEndpoints(r *shttp.Server, authBackend shttp.AuthenticationBackend) {
-	// swagger:operation GET /config/{key} getConfig
-	//
-	// Get configuration value
-	//
-	// ---
-	// summary: Get configuration
-	//
-	// tags:
-	// - Config
-	//
-	// produces:
-	// - application/json
-	//
-	// schemes:
-	// - http
-	// - https
-	//
-	// parameters:
-	// - name: key
-	//   in: path
-	//   required: true
-	//   type: string
-	//
-	// responses:
-	//   200:
-	//     description: configuration value
-	//     schema:
-	//       $ref: '#/definitions/AnyValue'
-
-	routes := []shttp.Route{
-		{
-			Name:        "ConfigGet",
-			Method:      "GET",
-			Path:        "/api/config/{key}",
-			HandlerFunc: c.configGet,
-		},
+	if err := config.InitConfig(cfgBackend, cfgFiles); err != nil {
+		return fmt.Errorf("Failed to initialize config: %s", err.Error())
 	}
 
-	r.RegisterRoutes(routes, authBackend)
-}
-
-// RegisterConfigAPI registers a configuration endpoint (read only) in API server
-func RegisterConfigAPI(r *shttp.Server, authBackend shttp.AuthenticationBackend) {
-	c := &configAPI{
-		cfg: config.GetConfig(),
+	if err := config.InitLogging(); err != nil {
+		return fmt.Errorf("Failed to initialize logging system: %s", err.Error())
 	}
 
-	c.registerEndpoints(r, authBackend)
+	return nil
 }

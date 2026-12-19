@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2018 Red Hat, Inc.
+ * Copyright (C) 2016 Red Hat, Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,37 +18,79 @@
 package client
 
 import (
+	"encoding/json"
+	"fmt"
+	"os"
+
+	"github.com/spf13/cobra"
+
 	"github.com/skydive-project/skydive/config"
-	shttp "github.com/skydive-project/skydive/graffiti/http"
+	gclient "github.com/skydive-project/skydive/graffiti/cmd/client"
+	"github.com/skydive-project/skydive/graffiti/http"
 	"github.com/skydive-project/skydive/graffiti/logging"
+	"github.com/skydive-project/skydive/statics"
 )
 
-// NewCrudClientFromConfig creates a new REST client on /api
-func NewCrudClientFromConfig(authOptions *shttp.AuthenticationOpts) (*shttp.CrudClient, error) {
-	restClient, err := NewRestClientFromConfig(authOptions)
-	if err != nil {
-		return nil, err
-	}
+var (
+	host         string
+	analyzerAddr string
 
-	return shttp.NewCrudClient(restClient), nil
+	// ClientCmd describes the skydive client root command
+	ClientCmd = gclient.ClientCmd
+	// CrudClient holds the client API CRUD client
+	CrudClient *http.CrudClient
+)
+
+func exitOnError(err error) {
+	logging.GetLogger().Error(err)
+	os.Exit(1)
 }
 
-// NewRestClientFromConfig creates a new REST client
-func NewRestClientFromConfig(authOptions *shttp.AuthenticationOpts) (*shttp.RestClient, error) {
-	tlsConfig, err := config.GetTLSClientConfig(true)
+func printJSON(obj interface{}) {
+	s, err := json.MarshalIndent(obj, "", "  ")
 	if err != nil {
-		return nil, err
+		logging.GetLogger().Error(err)
+		os.Exit(1)
+	}
+	fmt.Println(string(s))
+}
+
+// RegisterClientCommands registers the 'client' CLI subcommands
+func RegisterClientCommands(cmd *cobra.Command) {
+	cmd.AddCommand(CaptureCmd)
+	cmd.AddCommand(EdgeRuleCmd)
+	cmd.AddCommand(NodeRuleCmd)
+	cmd.AddCommand(PacketInjectorCmd)
+	cmd.AddCommand(PcapCmd)
+	cmd.AddCommand(StatusCmd)
+}
+
+func init() {
+	ClientCmd.Short = "Skydive client"
+	ClientCmd.Long = "Skydive client"
+
+	persistentPreRun := ClientCmd.PersistentPreRun
+	ClientCmd.PersistentPreRun = func(cmd *cobra.Command, args []string) {
+		cmd.Root().PersistentPreRun(cmd.Root(), args)
+		if analyzerAddr == "" {
+			analyzerAddr = "127.0.0.1:8082"
+		}
+
+		gclient.HubAddress = analyzerAddr
+		persistentPreRun(cmd, args)
+		CrudClient = gclient.CrudClient
 	}
 
-	sa, err := config.GetOneAnalyzerServiceAddress()
-	if err != nil && err != config.ErrNoAnalyzerSpecified {
-		logging.GetLogger().Errorf("Unable to parse analyzer client %s", err.Error())
-		return nil, err
-	}
+	gclient.AuthenticationOpts.Username = os.Getenv("SKYDIVE_USERNAME")
+	gclient.AuthenticationOpts.Password = os.Getenv("SKYDIVE_PASSWORD")
 
-	url, err := config.GetURL("http", sa.Addr, sa.Port, "/api/")
-	if err != nil {
-		return nil, err
-	}
-	return shttp.NewRestClient(url, authOptions, tlsConfig), nil
+	ClientCmd.PersistentFlags().StringVarP(&analyzerAddr, "analyzer", "", os.Getenv("SKYDIVE_ANALYZER"), "analyzer address")
+
+	config.BindPFlag("tls.ca_cert", ClientCmd.PersistentFlags().Lookup("cacert"))
+	config.BindPFlag("tls.client_cert", ClientCmd.PersistentFlags().Lookup("cert"))
+	config.BindPFlag("tls.client_key", ClientCmd.PersistentFlags().Lookup("key"))
+
+	gclient.ShellAssets = &statics.Assets
+
+	RegisterClientCommands(ClientCmd)
 }

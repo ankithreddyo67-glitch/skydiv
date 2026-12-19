@@ -1,6 +1,3 @@
-//go:generate sh -c "go run github.com/gomatic/renderizer --name=capture --resource=capture --type=Capture --title=Capture --article=a swagger_operations.tmpl > capture_swagger.go"
-//go:generate sh -c "go run github.com/gomatic/renderizer --name=capture --resource=capture --type=Capture --title=Capture --article=a swagger_definitions.tmpl > capture_swagger.json"
-
 /*
  * Copyright (C) 2016 Red Hat, Inc.
  *
@@ -18,147 +15,190 @@
  *
  */
 
-package server
+package client
 
 import (
+	"errors"
 	"fmt"
+	"os"
+	"time"
 
-	"github.com/skydive-project/skydive/api/types"
+	"github.com/spf13/cobra"
+
+	api "github.com/skydive-project/skydive/api/types"
 	"github.com/skydive-project/skydive/flow"
 	"github.com/skydive-project/skydive/flow/probes"
-	"github.com/skydive-project/skydive/graffiti/api/rest"
-	api "github.com/skydive-project/skydive/graffiti/api/server"
-	"github.com/skydive-project/skydive/graffiti/graph"
-	shttp "github.com/skydive-project/skydive/graffiti/http"
+	"github.com/skydive-project/skydive/graffiti/http"
 	"github.com/skydive-project/skydive/graffiti/logging"
-	ge "github.com/skydive-project/skydive/gremlin/traversal"
+	"github.com/skydive-project/skydive/validator"
 )
 
-// CaptureResourceHandler describes a capture ressouce handler
-type CaptureResourceHandler struct {
-	rest.ResourceHandler
+var (
+	bpfFilter          string
+	captureName        string
+	captureDescription string
+	captureType        string
+	captureTTL         uint64
+	captureQuery       string
+	nodeTID            string
+	port               int
+	samplingRate       uint32
+	pollingInterval    uint32
+	headerSize         int
+	rawPacketLimit     int
+	extraTCPMetric     bool
+	ipDefrag           bool
+	reassembleTCP      bool
+	layerKeyMode       string
+	extraLayers        []string
+	target             string
+	targetType         string
+)
+
+// CaptureCmd skydive capture root command
+var CaptureCmd = &cobra.Command{
+	Use:          "capture",
+	Short:        "Manage captures",
+	Long:         "Manage captures",
+	SilenceUsage: false,
 }
 
-// CaptureAPIHandler based on BasicAPIHandler
-type CaptureAPIHandler struct {
-	rest.BasicAPIHandler
-	Graph *graph.Graph
-}
+// CaptureCreate skydive capture creates command
+var CaptureCreate = &cobra.Command{
+	Use:   "create",
+	Short: "Create capture",
+	Long:  "Create capture",
+	PreRun: func(cmd *cobra.Command, args []string) {
+		if nodeTID != "" {
+			if captureQuery != "" {
+				exitOnError(errors.New("Options --node and --gremlin are exclusive"))
+			}
+			captureQuery = fmt.Sprintf("g.V().Has('TID', '%s')", nodeTID)
+		}
+	},
+	Run: func(cmd *cobra.Command, args []string) {
+		var layers flow.ExtraLayers
+		if err := layers.Parse(extraLayers...); err != nil {
+			exitOnError(err)
+		}
 
-// Name returns "capture"
-func (c *CaptureResourceHandler) Name() string {
-	return "capture"
-}
+		capture := api.NewCapture(captureQuery, bpfFilter)
+		capture.Name = captureName
+		capture.Description = captureDescription
+		capture.Type = captureType
+		capture.Port = port
+		capture.SamplingRate = samplingRate
+		capture.PollingInterval = pollingInterval
+		capture.HeaderSize = headerSize
+		capture.ExtraTCPMetric = extraTCPMetric
+		capture.IPDefrag = ipDefrag
+		capture.ReassembleTCP = reassembleTCP
+		capture.LayerKeyMode = layerKeyMode
+		capture.RawPacketLimit = rawPacketLimit
+		capture.ExtraLayers = int(layers)
+		capture.Target = target
+		capture.TargetType = targetType
 
-// New creates a new capture resource
-func (c *CaptureResourceHandler) New() rest.Resource {
-	return &types.Capture{
-		LayerKeyMode: flow.DefaultLayerKeyModeName(),
-	}
-}
+		if err := validator.Validate("capture", capture); err != nil {
+			exitOnError(err)
+		}
 
-// Decorate populates the capture resource
-func (c *CaptureAPIHandler) Decorate(resource rest.Resource) {
-	capture := resource.(*types.Capture)
-
-	count := 0
-
-	c.Graph.RLock()
-	defer c.Graph.RUnlock()
-
-	res, err := ge.TopologyGremlinQuery(c.Graph, capture.GremlinQuery)
-	if err != nil {
-		logging.GetLogger().Errorf("Gremlin error: %s", err)
-		return
-	}
-
-	countCaptures := func(n *graph.Node) (count int) {
-		if field, err := n.GetField("Captures"); err == nil {
-			if captures, ok := field.(*probes.Captures); ok {
-				for _, capture := range *captures {
-					if capture.State == "active" {
-						count++
-					}
-				}
-
+		var createOpts *http.CreateOptions
+		if captureTTL != 0 {
+			createOpts = &http.CreateOptions{
+				TTL: time.Duration(captureTTL) * time.Millisecond,
 			}
 		}
-		return
-	}
 
-	for _, value := range res.Values() {
-		switch value.(type) {
-		case *graph.Node:
-			n := value.(*graph.Node)
-			count += countCaptures(n)
-		case []*graph.Node:
-			for _, n := range value.([]*graph.Node) {
-				count += countCaptures(n)
-			}
-		default:
-			count = 0
+		if err := CrudClient.Create("capture", &capture, createOpts); err != nil {
+			exitOnError(err)
 		}
-	}
-
-	capture.Count = count
+		printJSON(&capture)
+	},
 }
 
-// Create tests that resource GremlinQuery does not exists already
-func (c *CaptureAPIHandler) Create(r rest.Resource, opts *rest.CreateOptions) error {
-	capture := r.(*types.Capture)
-
-	// check capabilities
-	if capture.Type != "" {
-		if capture.BPFFilter != "" {
-			if !probes.CheckProbeCapabilities(capture.Type, probes.BPFCapability) {
-				return fmt.Errorf("%s capture doesn't support BPF filtering", capture.Type)
-			}
+// CaptureList skydive capture list command
+var CaptureList = &cobra.Command{
+	Use:   "list",
+	Short: "List captures",
+	Long:  "List captures",
+	Run: func(cmd *cobra.Command, args []string) {
+		var captures map[string]api.Capture
+		if err := CrudClient.List("capture", &captures); err != nil {
+			exitOnError(err)
 		}
-		if capture.RawPacketLimit != 0 {
-			if !probes.CheckProbeCapabilities(capture.Type, probes.RawPacketsCapability) {
-				return fmt.Errorf("%s capture doesn't support raw packet capture", capture.Type)
-			}
-		}
-		if capture.ExtraTCPMetric {
-			if !probes.CheckProbeCapabilities(capture.Type, probes.ExtraTCPMetricCapability) {
-				return fmt.Errorf("%s capture doesn't support extra TCP metrics capture", capture.Type)
-			}
-		}
-	}
-
-	resources := c.Index()
-	for _, resource := range resources {
-		resource := resource.(*types.Capture)
-
-		sameGremlin := resource.GremlinQuery == capture.GremlinQuery
-		sameBPFFilter := resource.BPFFilter == capture.BPFFilter
-		sameCaptureType := resource.Type == capture.Type
-		supportsMulti := capture.Type == "" || probes.CheckProbeCapabilities(capture.Type, probes.MultipleOnSameNodeCapability)
-
-		if sameCaptureType && sameGremlin {
-			if !supportsMulti || sameBPFFilter {
-				return rest.ErrDuplicatedResource
-			}
-		}
-	}
-
-	return c.BasicAPIHandler.Create(r, opts)
+		printJSON(captures)
+	},
 }
 
-// Update a capture
-func (c *CaptureAPIHandler) Update(id string, resource rest.Resource) (rest.Resource, bool, error) {
-	return nil, false, rest.ErrNotUpdatable
+// CaptureGet skydive capture get command
+var CaptureGet = &cobra.Command{
+	Use:   "get [capture]",
+	Short: "Display capture",
+	Long:  "Display capture",
+	PreRun: func(cmd *cobra.Command, args []string) {
+		if len(args) == 0 {
+			cmd.Usage()
+			os.Exit(1)
+		}
+	},
+	Run: func(cmd *cobra.Command, args []string) {
+		var capture api.Capture
+		if err := CrudClient.Get("capture", args[0], &capture); err != nil {
+			exitOnError(err)
+		}
+		printJSON(&capture)
+	},
 }
 
-// RegisterCaptureAPI registers an new resource, capture
-func RegisterCaptureAPI(apiServer *api.Server, g *graph.Graph, authBackend shttp.AuthenticationBackend) *CaptureAPIHandler {
-	captureAPIHandler := &CaptureAPIHandler{
-		BasicAPIHandler: rest.BasicAPIHandler{
-			ResourceHandler: &CaptureResourceHandler{},
-			EtcdClient:      apiServer.EtcdClient,
-		},
-		Graph: g,
-	}
-	apiServer.RegisterAPIHandler(captureAPIHandler, authBackend)
-	return captureAPIHandler
+// CaptureDelete skydive capture delete command
+var CaptureDelete = &cobra.Command{
+	Use:   "delete [capture]",
+	Short: "Delete capture",
+	Long:  "Delete capture",
+	PreRun: func(cmd *cobra.Command, args []string) {
+		if len(args) == 0 {
+			cmd.Usage()
+			os.Exit(1)
+		}
+	},
+	Run: func(cmd *cobra.Command, args []string) {
+		for _, id := range args {
+			if err := CrudClient.Delete("capture", id); err != nil {
+				logging.GetLogger().Error(err)
+			}
+		}
+	},
+}
+
+func addCaptureFlags(cmd *cobra.Command) {
+	helpText := fmt.Sprintf("Allowed capture types: %v", probes.ProbeTypes)
+	cmd.Flags().StringVarP(&captureQuery, "gremlin", "", "", "Gremlin Query")
+	cmd.Flags().StringVarP(&nodeTID, "node", "", "", "node TID")
+	cmd.Flags().StringVarP(&bpfFilter, "bpf", "", "", "BPF filter")
+	cmd.Flags().StringVarP(&captureName, "name", "", "", "capture name")
+	cmd.Flags().StringVarP(&captureDescription, "description", "", "", "capture description")
+	cmd.Flags().StringVarP(&captureType, "type", "", "", helpText)
+	cmd.Flags().IntVarP(&port, "port", "", 0, "capture port")
+	cmd.Flags().Uint32VarP(&samplingRate, "samplingrate", "", 1, "sampling Rate for SFlow Flow Sampling, 0 - no flow samples, default: 1")
+	cmd.Flags().Uint32VarP(&pollingInterval, "pollinginterval", "", 10, "polling Interval for SFlow Counter Sampling, 0 - no counter samples, default: 10")
+	cmd.Flags().IntVarP(&headerSize, "header-size", "", 0, fmt.Sprintf("header size of packet used, default: %d", flow.MaxCaptureLength))
+	cmd.Flags().IntVarP(&rawPacketLimit, "rawpacket-limit", "", 0, "set the limit of raw packet captured, 0 no packet, -1 infinite, default: 0")
+	cmd.Flags().BoolVarP(&extraTCPMetric, "extra-tcp-metric", "", false, "add additional TCP metric to flows, default: false")
+	cmd.Flags().BoolVarP(&ipDefrag, "ip-defrag", "", false, "defragment IPv4 packets, default: false")
+	cmd.Flags().BoolVarP(&reassembleTCP, "reassamble-tcp", "", false, "reassemble TCP packets, default: false")
+	cmd.Flags().StringVarP(&layerKeyMode, "layer-key-mode", "", "L2", "defines the first layer used by flow key calculation, L2 or L3")
+	cmd.Flags().StringArrayVarP(&extraLayers, "extra-layer", "", []string{}, fmt.Sprintf("list of extra layers to be added to the flow, available: %s", flow.ExtraLayers(flow.ALLLayer)))
+	cmd.Flags().StringVarP(&target, "target", "", "", "sFlow/NetFlow target, if empty the agent will be used")
+	cmd.Flags().StringVarP(&targetType, "target-type", "", "", "target type (netflowv5, erspanv1), ignored in case of sFlow/NetFlow capture")
+	cmd.Flags().Uint64VarP(&captureTTL, "ttl", "", 0, "capture duration in milliseconds")
+}
+
+func init() {
+	CaptureCmd.AddCommand(CaptureList)
+	CaptureCmd.AddCommand(CaptureCreate)
+	CaptureCmd.AddCommand(CaptureGet)
+	CaptureCmd.AddCommand(CaptureDelete)
+
+	addCaptureFlags(CaptureCreate)
 }

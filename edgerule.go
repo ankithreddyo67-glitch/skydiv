@@ -1,6 +1,3 @@
-//go:generate sh -c "go run github.com/gomatic/renderizer --name='edge rule' --resource=edgerule --type=EdgeRule --title='Edge rule' --article=an swagger_operations.tmpl > edgerule_swagger.go"
-//go:generate sh -c "go run github.com/gomatic/renderizer --name='edge rule' --resource=edgerule --type=EdgeRule --title='Edge rule' swagger_definitions.tmpl > edgerule_swagger.json"
-
 /*
  * Copyright (C) 2018 Red Hat, Inc.
  *
@@ -18,51 +15,149 @@
  *
  */
 
-package server
+package client
 
 import (
-	"github.com/skydive-project/skydive/api/types"
-	"github.com/skydive-project/skydive/graffiti/api/rest"
-	api "github.com/skydive-project/skydive/graffiti/api/server"
+	"fmt"
+	"os"
+
+	api "github.com/skydive-project/skydive/api/types"
 	"github.com/skydive-project/skydive/graffiti/graph"
-	shttp "github.com/skydive-project/skydive/graffiti/http"
+	"github.com/skydive-project/skydive/graffiti/logging"
+	"github.com/skydive-project/skydive/validator"
+
+	"github.com/spf13/cobra"
 )
 
-// EdgeRuleResourceHandler describes a edge rule resource handler
-type EdgeRuleResourceHandler struct {
-	rest.ResourceHandler
+var (
+	src          string
+	dst          string
+	relationType string
+)
+
+// EdgeRuleCmd skydive edge rule root command
+var EdgeRuleCmd = &cobra.Command{
+	Use:          "edge-rule",
+	Short:        "edge-rule",
+	Long:         "edge-rule",
+	SilenceUsage: false,
 }
 
-// EdgeRuleAPI based on BasicAPIHandler
-type EdgeRuleAPI struct {
-	rest.BasicAPIHandler
-	Graph *graph.Graph
+// EdgeRuleCreate skydive edge create command
+var EdgeRuleCreate = &cobra.Command{
+	Use:          "create",
+	Short:        "create",
+	Long:         "create",
+	SilenceUsage: false,
+	PreRun: func(cmd *cobra.Command, args []string) {
+		if relationType == "" {
+			logging.GetLogger().Error("--relationtype is a required parameter")
+			os.Exit(1)
+		}
+	},
+	Run: func(cmd *cobra.Command, args []string) {
+		m, err := graph.DefToMetadata(metadata, graph.Metadata{})
+		if err != nil {
+			exitOnError(err)
+		}
+		m["RelationType"] = relationType
+
+		edgeRule := &api.EdgeRule{
+			Name:        name,
+			Description: description,
+			Src:         src,
+			Dst:         dst,
+			Metadata:    m,
+		}
+
+		if err = validator.Validate("edgerule", edgeRule); err != nil {
+			exitOnError(fmt.Errorf("Error while validating edge rule: %s", err))
+		}
+
+		if err = CrudClient.Create("edgerule", &edgeRule, nil); err != nil {
+			exitOnError(err)
+		}
+
+		printJSON(edgeRule)
+	},
 }
 
-// Name returns resource name "edgerule"
-func (erh *EdgeRuleResourceHandler) Name() string {
-	return "edgerule"
+// EdgeRuleGet skydive edge get command
+var EdgeRuleGet = &cobra.Command{
+	Use:          "get",
+	Short:        "get",
+	Long:         "get",
+	SilenceUsage: false,
+
+	PreRun: func(cmd *cobra.Command, args []string) {
+		if len(args) == 0 {
+			cmd.Usage()
+			os.Exit(1)
+		}
+	},
+
+	Run: func(cmd *cobra.Command, args []string) {
+		var edge api.EdgeRule
+		if err := CrudClient.Get("edgerule", args[0], &edge); err != nil {
+			exitOnError(err)
+		}
+		printJSON(&edge)
+	},
 }
 
-// New creates a new EdgeRule
-func (erh *EdgeRuleResourceHandler) New() rest.Resource {
-	return &types.EdgeRule{}
+// EdgeRuleList skydive edge list command
+var EdgeRuleList = &cobra.Command{
+	Use:          "list",
+	Short:        "list",
+	Long:         "list",
+	SilenceUsage: false,
+
+	Run: func(cmd *cobra.Command, args []string) {
+		var edges map[string]api.EdgeRule
+		if err := CrudClient.List("edgerule", &edges); err != nil {
+			exitOnError(err)
+		}
+		printJSON(edges)
+	},
 }
 
-// Update an edge rule
-func (a *EdgeRuleAPI) Update(id string, resource rest.Resource) (rest.Resource, bool, error) {
-	return nil, false, rest.ErrNotUpdatable
+// EdgeRuleDelete skydive edge delete command
+var EdgeRuleDelete = &cobra.Command{
+	Use:          "delete",
+	Short:        "delete",
+	Long:         "delete",
+	SilenceUsage: false,
+
+	PreRun: func(cmd *cobra.Command, args []string) {
+		if len(args) == 0 {
+			cmd.Usage()
+			os.Exit(1)
+		}
+	},
+
+	Run: func(cmd *cobra.Command, args []string) {
+		for _, id := range args {
+			if err := CrudClient.Delete("edgerule", id); err != nil {
+				logging.GetLogger().Error(err.Error())
+			}
+		}
+	},
 }
 
-// RegisterEdgeRuleAPI registers an EdgeRule's API to a designated API Server
-func RegisterEdgeRuleAPI(apiServer *api.Server, g *graph.Graph, authBackend shttp.AuthenticationBackend) *EdgeRuleAPI {
-	era := &EdgeRuleAPI{
-		BasicAPIHandler: rest.BasicAPIHandler{
-			ResourceHandler: &EdgeRuleResourceHandler{},
-			EtcdClient:      apiServer.EtcdClient,
-		},
-		Graph: g,
-	}
-	apiServer.RegisterAPIHandler(era, authBackend)
-	return era
+func addCreateEdgeRuleFlags(cmd *cobra.Command) {
+	cmd.Flags().StringVarP(&name, "name", "", "", "rule name")
+	cmd.Flags().StringVarP(&description, "description", "", "", "rule description")
+	cmd.Flags().StringVarP(&src, "src", "", "", "src node gremlin expression")
+	cmd.Flags().StringVarP(&dst, "dst", "", "", "dst node gremlin expression")
+	cmd.Flags().StringVarP(&relationType, "relationtype", "", "", "relation type of the link")
+	cmd.Flags().StringVarP(&metadata, "metadata", "", "", "edge metadata")
+}
+
+func init() {
+	EdgeRuleCmd.AddCommand(EdgeRuleCreate)
+	EdgeRuleCmd.AddCommand(EdgeRuleList)
+	EdgeRuleCmd.AddCommand(EdgeRuleGet)
+	EdgeRuleCmd.AddCommand(EdgeRuleDelete)
+
+	addCreateEdgeRuleFlags(EdgeRuleCreate)
 }
