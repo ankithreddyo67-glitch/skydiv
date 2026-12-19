@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1190" viewBox="0 0 480 595" font-family="Arial, sans-serif">
+<title>OpenDive · permissions · benchmark illustration</title>
+<rect x="16" y="12" width="448" height="563" rx="25" fill="#251c26" stroke="#4c3b48"/>
+<svg x="38" y="37" width="36" height="36" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect width="128" height="128" rx="31" fill="#291b2b"/>
+  <defs>
+    <linearGradient id="dusk" x1=".42" y1="0" x2=".58" y2="1">
+      <stop stop-color="#ffbf5d"/>
+      <stop offset=".48" stop-color="#ff7137"/>
+      <stop offset="1" stop-color="#fc3853"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#dusk)" d="
+    M16 62a48 48 0 0 1 96 0H16Z
+    M16.4 69H111.6Q111 75 108.5 81H19.5Q17 75 16.4 69Z
+    M23 88H105Q101 94 96 98H32Q27 94 23 88Z
+    M42 105H86Q64 116 42 105Z
+  "/>
+</svg>
+
+<text x="86" y="54" font-size="19" fill="#fff6ed" font-weight="700" text-anchor="start">Welcome to OpenDive</text>
+<text x="86" y="73" font-size="12" fill="#cfb9c2" font-weight="400" text-anchor="start">Choose a connection, then check access.</text>
+<text x="421" y="62" font-size="19" fill="#cfb9c2" font-weight="400" text-anchor="start">×</text>
+<rect x="38" y="95" width="404" height="39" rx="12" fill="#4c3b48" stroke="none"/>
+<rect x="173.5" y="98" width="133" height="33" rx="10" fill="#251c26" stroke="none"/>
+<text x="107" y="119" font-size="12" fill="#cfb9c2" font-weight="600" text-anchor="middle">Connection</text>
+<text x="240" y="119" font-size="12" fill="#fff6ed" font-weight="600" text-anchor="middle">Permissions</text>
+<text x="373" y="119" font-size="12" fill="#cfb9c2" font-weight="600" text-anchor="middle">Preferences</text>
+<text x="38" y="162" font-size="12" fill="#cfb9c2" font-weight="400" text-anchor="start">Check access on this device. Samples stay on your computer.</text>
+<text x="38" y="215" font-size="14" fill="#fff6ed" font-weight="700" text-anchor="start">Accessibility</text>
+<text x="38" y="235" font-size="12" fill="#cfb9c2" font-weight="400" text-anchor="start">Allow OpenDive to click and type.</text>
+<text x="432" y="225" font-size="12" fill="#80e8c5" font-weight="600" text-anchor="end">✓ Ready</text>
+<rect x="38" y="251" width="404" height="1" rx="0" fill="#4c3b48" stroke="none"/>
+<text x="38" y="278" font-size="14" fill="#fff6ed" font-weight="700" text-anchor="start">Screen capture</text>
+<text x="38" y="298" font-size="12" fill="#cfb9c2" font-weight="400" text-anchor="start">Read your screen to locate controls.</text>
+<text x="432" y="288" font-size="12" fill="#80e8c5" font-weight="600" text-anchor="end">✓ Ready</text>
+<rect x="38" y="314" width="404" height="1" rx="0" fill="#4c3b48" stroke="none"/>
+<text x="38" y="341" font-size="14" fill="#fff6ed" font-weight="700" text-anchor="start">Microphone</text>
+<text x="38" y="361" font-size="12" fill="#cfb9c2" font-weight="400" text-anchor="start">Listen for spoken commands.</text>
+<text x="432" y="351" font-size="12" fill="#80e8c5" font-weight="600" text-anchor="end">✓ Ready</text>
+<rect x="38" y="377" width="404" height="1" rx="0" fill="#4c3b48" stroke="none"/>
+<text x="38" y="399" font-size="13" fill="#ffac85" font-weight="600" text-anchor="start">Check all permissions</text>
+<text x="38" y="443" font-size="13" fill="#fff6ed" font-weight="700" text-anchor="start">Listen automatically on launch</text>
+<rect x="422" y="430" width="17" height="17" rx="2" fill="#4c3b48" stroke="#cfb9c2"/>
+<text x="38" y="470" font-size="12" fill="#cfb9c2" font-weight="400" text-anchor="start">Starts the microphone when OpenDive opens. Spoken commands</text>
+<text x="38" y="487" font-size="12" fill="#cfb9c2" font-weight="400" text-anchor="start">and screen images go to ChatGPT.</text>
+<rect x="38" y="507" width="404" height="1" rx="0" fill="#4c3b48" stroke="none"/>
+<text x="52" y="544" font-size="14" fill="#cfb9c2" font-weight="600" text-anchor="start">Use text only</text>
+<rect x="322" y="519.5" width="120" height="38" rx="10" fill="#c63c21" stroke="none"/>
+<text x="382" y="544" font-size="14" fill="white" font-weight="600" text-anchor="middle">Start listening</text>
+</svg>

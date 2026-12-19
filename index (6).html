@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How to verify AI desktop actions before retrying | OpenDive</title>
+<!-- site:start -->
+<meta name="robots" content="max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<meta property="og:site_name" content="OpenDive">
+<meta property="og:locale" content="en_US">
+<meta property="og:type" content="article">
+<link rel="alternate" type="application/rss+xml" title="OpenDive developer guides" href="../../guides/feed.xml">
+<meta property="og:url" content="https://elreco.github.io/opendive/guides/verify-ai-actions/">
+<meta property="og:title" content="How to verify AI desktop actions before retrying | OpenDive">
+<meta property="og:description" content="A Windows test saved a draft once even when the expected confirmation failed. See the Cua Driver test, its assertions and a rule for safer retries.">
+<meta property="og:image" content="https://elreco.github.io/opendive/social.png">
+<meta property="og:image:alt" content="OpenDive">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to verify AI desktop actions before retrying | OpenDive">
+<meta name="twitter:description" content="A Windows test saved a draft once even when the expected confirmation failed. See the Cua Driver test, its assertions and a rule for safer retries.">
+<meta name="twitter:image" content="https://elreco.github.io/opendive/social.png">
+<link rel="alternate" type="text/plain" href="../../llms.txt" title="OpenDive project guide">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../../fonts/dm-sans.woff2">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Should an AI agent retry a failed click?","image":"https://elreco.github.io/opendive/social.png","datePublished":"2026-12-19","dateModified":"2026-12-19","description":"A Windows test saved a draft once even when the expected confirmation failed. See the Cua Driver test, its assertions and a rule for safer retries.","mainEntityOfPage":"https://elreco.github.io/opendive/guides/verify-ai-actions/","about":{"@id":"https://elreco.github.io/opendive/#app"},"inLanguage":"en","author":{"@type":"Organization","name":"OpenDive contributors","url":"https://github.com/elreco/opendive"}},{"@type":"WebPage","@id":"https://elreco.github.io/opendive/guides/verify-ai-actions/#page","url":"https://elreco.github.io/opendive/guides/verify-ai-actions/","name":"How to verify AI desktop actions before retrying | OpenDive","description":"A Windows test saved a draft once even when the expected confirmation failed. See the Cua Driver test, its assertions and a rule for safer retries.","inLanguage":"en","isPartOf":{"@id":"https://elreco.github.io/opendive/#site"},"about":{"@id":"https://elreco.github.io/opendive/#app"},"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"OpenDive","item":"https://elreco.github.io/opendive/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://elreco.github.io/opendive/guides/"},{"@type":"ListItem","position":3,"name":"Should an AI agent retry a failed click?","item":"https://elreco.github.io/opendive/guides/verify-ai-actions/"}]}}]}</script>
+<!-- site:end -->
+<meta name="description" content="A Windows test saved a draft once even when the expected confirmation failed. See the Cua Driver test, its assertions and a rule for safer retries.">
+<link rel="canonical" href="https://elreco.github.io/opendive/guides/verify-ai-actions/">
+<meta name="theme-color" content="#fff8ea">
+<link rel="icon" href="../../icon.svg">
+<link rel="stylesheet" href="../../site.css?v=6">
+<link rel="stylesheet" href="../../navigation.css">
+<link rel="stylesheet" href="../../guides.css">
+<script defer src="../../navigation.js"></script>
+</head>
+<body class="reading handbook">
+<a class="skip" href="#main">Skip to content</a>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M5 12h14m-6-6 6 6-6 6" />
+      </symbol>
+      <symbol id="github" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M12 .7a11.5 11.5 0 0 0-3.64 22.42c.58.1.79-.25.79-.55v-2.14c-3.2.7-3.88-1.36-3.88-1.36-.52-1.34-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.95.1-.75.4-1.26.73-1.55-2.56-.29-5.24-1.28-5.24-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.16 1.18a11 11 0 0 1 5.76 0c2.19-1.49 3.15-1.18 3.15-1.18.64 1.59.24 2.77.12 3.06.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.4-5.26 5.69.42.36.78 1.06.78 2.14v3.17c0 .31.21.66.8.55A11.5 11.5 0 0 0 12 .7Z"
+        />
+      </symbol>
+      <symbol id="download" viewBox="0 0 24 24">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+      </symbol>
+      <symbol id="play" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M6 4a1 1 0 0 1 1.55-.84l13 8a1 1 0 0 1 0 1.68l-13 8A1 1 0 0 1 6 20Z"
+        />
+      </symbol>
+    </svg>
+    <div class="topbar" data-page="guides">
+      <div class="nav-inner">
+        <a class="brand" href="../../"
+          ><img src="../../sun.svg" width="38" height="38" alt="" />OpenDive</a
+        >
+        <nav aria-label="Primary">
+          <a data-section="demo" href="../../#demo">Demos</a
+          ><a data-section="setup" href="../../download/">Downloads</a
+          ><a data-section="latency" href="../../#latency">Speed</a
+          ><a data-section="questions" href="../../#questions">FAQ</a
+          ><a data-section="blog" href="../../inside-opendive/">Blog</a>
+        </nav>
+        <a class="github" href="https://github.com/elreco/opendive"
+          ><svg aria-hidden="true"><use href="#github" /></svg>GitHub<svg
+            class="out"
+            aria-hidden="true"
+          >
+            <use href="#arrow" /></svg
+        ></a>
+      </div>
+    </div>
+<main id="main"><div class="wrap guide-body"><aside><nav aria-label="On this page">
+<a class="eyebrow" href="../">← All guides</a><a href="#one-button-two-outcomes">One button, two outcomes</a>
+<a href="#what-does-the-test-actually-prove">What does the test actually prove?</a>
+<a href="#which-failures-are-safe-to-retry">Which failures are safe to retry?</a>
+<a href="#how-opendive-handles-unfinished-work">How OpenDive handles unfinished work</a><a href="../../download/">Download OpenDive ↓</a>
+</nav></aside>
+<article><div class="eyebrow"><a href="../">OpenDive guides</a> &nbsp; / &nbsp; verify ai actions</div><h1>Should an AI agent retry a failed click?</h1><div class="guide-byline">OpenDive contributors · <time datetime="2026-12-19">December 19, 2026</time> · Written with AI assistance</div><p>If a desktop agent reports a failed check after a click, read the current state before retrying. The application may already have processed the click. An automatic retry can submit the same action twice.</p>
+<h2 id="one-button-two-outcomes">One button, two outcomes</h2>
+<p>OpenDive runs a small Electron window in Windows CI. It has a text field, a <strong>Save draft</strong> button and a counter that increases when the button handles a click. A successful click also changes a label from “Unsaved” to “Saved 84”.</p>
+<p>The test starts with a fresh window state for each case. It asks Cua Driver to click the same named button in the background. The only difference in the check is the text it expects to find after the click.</p>
+<div class="table-frame" tabindex="0" role="region" aria-label="Should an AI agent retry a failed click?"><table>
+<thead>
+<tr>
+<th>Expected text</th>
+<th>Text in the window</th>
+<th>Save count</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Saved 84</td>
+<td>Saved 84</td>
+<td>1</td>
+<td>Pass</td>
+</tr>
+<tr>
+<td>Missing confirmation</td>
+<td>Saved 84</td>
+<td>1</td>
+<td>Fail</td>
+</tr>
+</tbody></table></div>
+<p>The second failure is intentional. Both runs delivered the input. The second check waited for text that the fixture could never display. The independent counter makes the difference visible.</p>
+<p><a href="https://github.com/elreco/opendive/blob/v1.9.11/scripts/check-native-batch.js#L88-L118">Read the exact test</a> · <a href="https://github.com/elreco/opendive/actions/runs/50542557267">Inspect the Windows CI run</a></p>
+<h2 id="what-does-the-test-actually-prove">What does the test actually prove?</h2>
+<p>This is a native delivery test in one controlled Windows window. It uses no language model, network storage or real account. The counter proves that the handler ran once. In production the next question is whether the write reached durable storage. A server receipt or an independent read of the saved record can answer that.</p>
+<p>Try the <a href="../vibe-coding/#draft-lab">interactive Save button</a> to reproduce a related failure in the browser. Lose the response, click twice and check how many writes the simulated store received.</p>
+<h2 id="which-failures-are-safe-to-retry">Which failures are safe to retry?</h2>
+<ul>
+<li><strong>No input was sent.</strong> Read the new view and locate the intended control again. Discard coordinates from the old view.</li>
+<li><strong>Input may have been sent.</strong> Check the target app, including the record identifier and current revision. Stop if the effect is still uncertain.</li>
+<li><strong>The requested change is visible.</strong> Continue with the remaining work. For a payment or message, verify the destination and receipt before considering another submission.</li>
+</ul>
+<p>For operations you own, give each logical write a stable request ID. Store it with the result on the server. A retry with that ID can return the existing receipt. A desktop agent driving a third-party app may have no access to this mechanism.</p>
+<h2 id="how-opendive-handles-unfinished-work">How OpenDive handles unfinished work</h2>
+<p>In OpenDive 1.9.11, <strong>Continue</strong> can appear after an incomplete model request when the original instruction is known. It gives the same provider the goal and a summary of earlier actions, then asks it to check the current view. The option expires after two minutes. It cannot restore a denied approval, and a model can still misinterpret what it sees.</p>
+<p>For a reproducible report, include the OS, model, action, expected change and observed result. Replace private data with sample values. <a href="https://github.com/elreco/opendive/issues/new/choose">Report an issue</a> or <a href="../desktop-mcp/">connect your own MCP client</a>.</p>
+
+<a href="../../download/" class="button">Download OpenDive ↓</a></article></div></main>
+<footer class="wrap"><a class="brand" href="../../"><img src="../../sun.svg" width="32" height="32" alt="">OpenDive</a>
+<a href="../../download/">Downloads</a>
+<a href="../../guides/">Guides</a>
+<a href="../../privacy/">Privacy</a>
+<a lang="fr" href="../../fr/">Français</a>
+<a href="https://github.com/elreco/opendive">Star on GitHub ↗</a></footer>
+</body>
+</html>

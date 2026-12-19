@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="334" viewBox="0 0 480 167" font-family="Arial, sans-serif">
+<title>OpenDive · listening · benchmark illustration</title>
+<rect x="16" y="12" width="448" height="135" rx="25" fill="#251c26" stroke="#4c3b48"/>
+<svg x="31" y="25" width="32" height="32" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect width="128" height="128" rx="31" fill="#291b2b"/>
+  <defs>
+    <linearGradient id="dusk" x1=".42" y1="0" x2=".58" y2="1">
+      <stop stop-color="#ffbf5d"/>
+      <stop offset=".48" stop-color="#ff7137"/>
+      <stop offset="1" stop-color="#fc3853"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#dusk)" d="
+    M16 62a48 48 0 0 1 96 0H16Z
+    M16.4 69H111.6Q111 75 108.5 81H19.5Q17 75 16.4 69Z
+    M23 88H105Q101 94 96 98H32Q27 94 23 88Z
+    M42 105H86Q64 116 42 105Z
+  "/>
+</svg>
+
+<text x="75" y="46" font-size="14" fill="#cfb9c2" font-weight="400" text-anchor="start">Ask OpenDive to do something…</text>
+<g transform="translate(352 41)" stroke="#cfb9c2" stroke-width="1.7" fill="#251c26"><path d="M-7-4H7M-7 4H7"/><circle cx="2" cy="-4" r="2"/><circle cx="-2" cy="4" r="2"/></g>
+<rect x="415" y="22" width="38" height="38" rx="19" fill="#c63c21" stroke="none"/>
+<rect x="375" y="24.5" width="34" height="34" rx="17" fill="#4c3b48" stroke="none"/>
+<rect x="386" y="35" width="12" height="12" rx="2" fill="#fff6ed" stroke="none"/>
+<path d="M426 39v4m4-8v12m4-16v20m4-15v10m4-7v4" stroke="white" stroke-width="2" stroke-linecap="round"/>
+<rect x="32" y="70" width="415" height="1" rx="0" fill="#4c3b48" stroke="none"/>
+<text x="36" y="99" font-size="14" fill="#fff6ed" font-weight="400" text-anchor="start">Your next design review is Thursday at 2 pm.</text>
+<text x="442" y="131" font-size="12" fill="#ffac85" font-weight="500" text-anchor="end">Listening</text>
+<text x="39" y="131" font-size="12" fill="#cfb9c2" font-weight="400" text-anchor="start">●  ChatGPT · gpt-6.3-astra</text>
+</svg>

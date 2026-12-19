@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Desktop MCP server for coding agents on Windows, Mac and Linux</title>
+<!-- site:start -->
+<meta name="robots" content="max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<meta property="og:site_name" content="OpenDive">
+<meta property="og:locale" content="en_US">
+<meta property="og:type" content="article">
+<link rel="alternate" type="application/rss+xml" title="OpenDive developer guides" href="../../guides/feed.xml">
+<meta property="og:url" content="https://elreco.github.io/opendive/guides/desktop-mcp/">
+<meta property="og:title" content="Desktop MCP server for coding agents on Windows, Mac and Linux">
+<meta property="og:description" content="Connect a coding assistant to OpenDive over stdio. Request a screenshot, approve a single action and verify the result in your desktop build.">
+<meta property="og:image" content="https://elreco.github.io/opendive/social.png">
+<meta property="og:image:alt" content="OpenDive">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Desktop MCP server for coding agents on Windows, Mac and Linux">
+<meta name="twitter:description" content="Connect a coding assistant to OpenDive over stdio. Request a screenshot, approve a single action and verify the result in your desktop build.">
+<meta name="twitter:image" content="https://elreco.github.io/opendive/social.png">
+<link rel="alternate" type="text/plain" href="../../llms.txt" title="OpenDive project guide">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../../fonts/dm-sans.woff2">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Give your coding assistant a desktop test with MCP","image":"https://elreco.github.io/opendive/social.png","datePublished":"2026-12-19","dateModified":"2026-12-19","description":"Connect a coding assistant to OpenDive over stdio. Request a screenshot, approve a single action and verify the result in your desktop build.","mainEntityOfPage":"https://elreco.github.io/opendive/guides/desktop-mcp/","about":{"@id":"https://elreco.github.io/opendive/#app"},"inLanguage":"en","author":{"@type":"Organization","name":"OpenDive contributors","url":"https://github.com/elreco/opendive"}},{"@type":"WebPage","@id":"https://elreco.github.io/opendive/guides/desktop-mcp/#page","url":"https://elreco.github.io/opendive/guides/desktop-mcp/","name":"Desktop MCP server for coding agents on Windows, Mac and Linux","description":"Connect a coding assistant to OpenDive over stdio. Request a screenshot, approve a single action and verify the result in your desktop build.","inLanguage":"en","isPartOf":{"@id":"https://elreco.github.io/opendive/#site"},"about":{"@id":"https://elreco.github.io/opendive/#app"},"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"OpenDive","item":"https://elreco.github.io/opendive/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://elreco.github.io/opendive/guides/"},{"@type":"ListItem","position":3,"name":"Give your coding assistant a desktop test with MCP","item":"https://elreco.github.io/opendive/guides/desktop-mcp/"}]}}]}</script>
+<!-- site:end -->
+<meta name="description" content="Connect a coding assistant to OpenDive over stdio. Request a screenshot, approve a single action and verify the result in your desktop build.">
+<link rel="canonical" href="https://elreco.github.io/opendive/guides/desktop-mcp/">
+<meta name="theme-color" content="#fff8ea">
+<link rel="icon" href="../../icon.svg">
+<link rel="stylesheet" href="../../site.css?v=6">
+<link rel="stylesheet" href="../../navigation.css">
+<link rel="stylesheet" href="../../guides.css">
+<script defer src="../../navigation.js"></script>
+</head>
+<body class="reading handbook">
+<a class="skip" href="#main">Skip to content</a>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M5 12h14m-6-6 6 6-6 6" />
+      </symbol>
+      <symbol id="github" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M12 .7a11.5 11.5 0 0 0-3.64 22.42c.58.1.79-.25.79-.55v-2.14c-3.2.7-3.88-1.36-3.88-1.36-.52-1.34-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.95.1-.75.4-1.26.73-1.55-2.56-.29-5.24-1.28-5.24-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.16 1.18a11 11 0 0 1 5.76 0c2.19-1.49 3.15-1.18 3.15-1.18.64 1.59.24 2.77.12 3.06.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.4-5.26 5.69.42.36.78 1.06.78 2.14v3.17c0 .31.21.66.8.55A11.5 11.5 0 0 0 12 .7Z"
+        />
+      </symbol>
+      <symbol id="download" viewBox="0 0 24 24">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+      </symbol>
+      <symbol id="play" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M6 4a1 1 0 0 1 1.55-.84l13 8a1 1 0 0 1 0 1.68l-13 8A1 1 0 0 1 6 20Z"
+        />
+      </symbol>
+    </svg>
+    <div class="topbar" data-page="guides">
+      <div class="nav-inner">
+        <a class="brand" href="../../"
+          ><img src="../../sun.svg" width="38" height="38" alt="" />OpenDive</a
+        >
+        <nav aria-label="Primary">
+          <a data-section="demo" href="../../#demo">Demos</a
+          ><a data-section="setup" href="../../download/">Downloads</a
+          ><a data-section="latency" href="../../#latency">Speed</a
+          ><a data-section="questions" href="../../#questions">FAQ</a
+          ><a data-section="blog" href="../../inside-opendive/">Blog</a>
+        </nav>
+        <a class="github" href="https://github.com/elreco/opendive"
+          ><svg aria-hidden="true"><use href="#github" /></svg>GitHub<svg
+            class="out"
+            aria-hidden="true"
+          >
+            <use href="#arrow" /></svg
+        ></a>
+      </div>
+    </div>
+<main id="main"><div class="wrap guide-body"><aside><nav aria-label="On this page">
+<a class="eyebrow" href="../">← All guides</a><a href="#when-should-you-use-desktop-mcp">When should you use desktop MCP?</a>
+<a href="#configure-a-local-client">Configure a local client</a>
+<a href="#try-one-action-in-a-disposable-window">Try one action in a disposable window</a>
+<a href="#what-each-tool-can-do">What each tool can do</a>
+<a href="#why-did-the-action-stop">Why did the action stop?</a><a href="../../download/">Download OpenDive ↓</a>
+</nav></aside>
+<article><div class="eyebrow"><a href="../">OpenDive guides</a> &nbsp; / &nbsp; desktop mcp</div><h1>Give your coding assistant a desktop test with MCP</h1><div class="guide-byline">OpenDive contributors · <time datetime="2026-12-19">December 19, 2026</time> · Written with AI assistance</div><p>OpenDive is an open-source desktop MCP server for Windows, macOS and Linux. It lets an MCP client request a screenshot and a reviewed action through Cua Driver. The server runs locally over standard input and output. Your client can still send the approved screenshot to its model.</p>
+<h2 id="when-should-you-use-desktop-mcp">When should you use desktop MCP?</h2>
+<p>Use it when the question depends on a visible desktop window. For example, after exporting a file from a web app, does the installed viewer show the right page? For pure browser checks, a browser test can inspect elements and make repeatable assertions more directly. For a database write, check storage separately.</p>
+<h2 id="configure-a-local-client">Configure a local client</h2>
+<p>You need a graphical desktop session, Node.js 24 and a client that can launch an MCP server over stdio and read image results. Quit OpenDive, including its tray process. In a terminal, prepare a source checkout.</p>
+<pre><code class="language-sh">git clone https://github.com/elreco/opendive.git
+cd opendive
+npm ci
+npm run driver
+npm run test:mcp
+</code></pre>
+<p>The test checks the handshake, available tools and refusal after Stop in an isolated profile. It does not take a desktop screenshot. If your client accepts an <code>mcpServers</code> object, add this entry to its existing configuration. Replace the example path with the absolute path on your machine.</p>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;opendive&quot;: {
+      &quot;command&quot;: &quot;node&quot;,
+      &quot;args&quot;: [&quot;D:/projects/opendive/bin/opendive.cjs&quot;, &quot;mcp&quot;]
+    }
+  }
+}
+</code></pre>
+<p>On macOS or Linux the first argument might be <code>/Users/alex/projects/opendive/bin/opendive.cjs</code> or <code>/home/alex/projects/opendive/bin/opendive.cjs</code>. For packaged apps, check the <a href="https://github.com/elreco/opendive/blob/main/docs/mcp.md">launcher paths</a>. The restricted scrolling-only Wayland mode cannot run desktop actions.</p>
+<h2 id="try-one-action-in-a-disposable-window">Try one action in a disposable window</h2>
+<p>Close sensitive windows and hide notifications first. The approved image covers the <strong>entire primary display</strong>. Open the <a href="../vibe-coding/#draft-lab">draft lab</a> on that display, scroll until the buttons are visible, and leave the default failure selected. Give your client this task.</p>
+<blockquote>
+<p>Check session_status. Observe the primary screen. If you see Draft lab and a button named Save draft, click that button once. Observe again and tell me the exact message. Stop without clicking Save again.</p>
+</blockquote>
+<p>Review each request locally. You should see a timeout in the simulation. Click <strong>Check stored draft</strong> yourself. If the stored revision is 8 and there was one write, the click took effect. If the assistant could not see the button, enlarge the window and request a new observation.</p>
+<h2 id="what-each-tool-can-do">What each tool can do</h2>
+<div class="table-frame" tabindex="0" role="region" aria-label="Give your coding assistant a desktop test with MCP"><table>
+<thead>
+<tr>
+<th>MCP tool</th>
+<th>What to expect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>session_status</code></td>
+<td>Read the paused state, pending request status and recent MCP activity.</td>
+</tr>
+<tr>
+<td><code>desktop_observe</code></td>
+<td>Approve a JPEG, the foreground app name when available and a single-use ID.</td>
+</tr>
+<tr>
+<td><code>desktop_act</code></td>
+<td>Review one click, text entry, scroll or installed app launch tied to the latest observation.</td>
+</tr>
+<tr>
+<td><code>stop</code></td>
+<td>Cancel pending work and clear the observation.</td>
+</tr>
+<tr>
+<td><code>resume</code></td>
+<td>Ask for local permission to continue. Observe again before acting.</td>
+</tr>
+</tbody></table></div>
+<p>The ID expires after 30 seconds. A new observation invalidates its predecessor. Click coordinates use a 0–1000 scale across the primary display. The client should compute them from the current image. This interface exposes neither arbitrary scripts nor a generic filesystem tool. Desktop actions can still affect your files, so only approve steps you understand.</p>
+<h2 id="why-did-the-action-stop">Why did the action stop?</h2>
+<p>If the terminal looks idle, check whether the client started the stdio process and finished initialization. If the session is paused, request <code>resume</code> locally and get a new image. If an action’s outcome is unclear, <a href="../verify-ai-actions/">verify the result before a retry</a>.</p>
+<p>Read the <a href="https://github.com/elreco/opendive/blob/v1.9.11/app/mcp-server.js">MCP implementation</a> and <a href="../desktop-control/">desktop permission guide</a> to see the boundaries before connecting a new client.</p>
+
+<a href="../../download/" class="button">Download OpenDive ↓</a></article></div></main>
+<footer class="wrap"><a class="brand" href="../../"><img src="../../sun.svg" width="32" height="32" alt="">OpenDive</a>
+<a href="../../download/">Downloads</a>
+<a href="../../guides/">Guides</a>
+<a href="../../privacy/">Privacy</a>
+<a lang="fr" href="../../fr/">Français</a>
+<a href="https://github.com/elreco/opendive">Star on GitHub ↗</a></footer>
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gemini Live, ChatGPT or local voice control? | OpenDive</title>
+<!-- site:start -->
+<meta name="robots" content="max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<meta property="og:site_name" content="OpenDive">
+<meta property="og:locale" content="en_US">
+<meta property="og:type" content="article">
+<link rel="alternate" type="application/rss+xml" title="OpenDive developer guides" href="../../guides/feed.xml">
+<meta property="og:url" content="https://elreco.github.io/opendive/guides/voice/">
+<meta property="og:title" content="Gemini Live, ChatGPT or local voice control? | OpenDive">
+<meta property="og:description" content="Compare voice input, spoken replies, screen sharing and provider costs in OpenDive. Fix silent replies and choose a connection for your desktop.">
+<meta property="og:image" content="https://elreco.github.io/opendive/social.png">
+<meta property="og:image:alt" content="OpenDive">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Gemini Live, ChatGPT or local voice control? | OpenDive">
+<meta name="twitter:description" content="Compare voice input, spoken replies, screen sharing and provider costs in OpenDive. Fix silent replies and choose a connection for your desktop.">
+<meta name="twitter:image" content="https://elreco.github.io/opendive/social.png">
+<link rel="alternate" type="text/plain" href="../../llms.txt" title="OpenDive project guide">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../../fonts/dm-sans.woff2">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Which voice connection should I use?","image":"https://elreco.github.io/opendive/social.png","description":"Compare voice input, spoken replies, screen sharing and provider costs in OpenDive. Fix silent replies and choose a connection for your desktop.","mainEntityOfPage":"https://elreco.github.io/opendive/guides/voice/","about":{"@id":"https://elreco.github.io/opendive/#app"},"inLanguage":"en","author":{"@type":"Organization","name":"OpenDive contributors","url":"https://github.com/elreco/opendive"}},{"@type":"WebPage","@id":"https://elreco.github.io/opendive/guides/voice/#page","url":"https://elreco.github.io/opendive/guides/voice/","name":"Gemini Live, ChatGPT or local voice control? | OpenDive","description":"Compare voice input, spoken replies, screen sharing and provider costs in OpenDive. Fix silent replies and choose a connection for your desktop.","inLanguage":"en","isPartOf":{"@id":"https://elreco.github.io/opendive/#site"},"about":{"@id":"https://elreco.github.io/opendive/#app"},"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"OpenDive","item":"https://elreco.github.io/opendive/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://elreco.github.io/opendive/guides/"},{"@type":"ListItem","position":3,"name":"Which voice connection should I use?","item":"https://elreco.github.io/opendive/guides/voice/"}]}}]}</script>
+<!-- site:end -->
+<meta name="description" content="Compare voice input, spoken replies, screen sharing and provider costs in OpenDive. Fix silent replies and choose a connection for your desktop.">
+<link rel="canonical" href="https://elreco.github.io/opendive/guides/voice/">
+<meta name="theme-color" content="#fff8ea">
+<link rel="icon" href="../../icon.svg">
+<link rel="stylesheet" href="../../site.css?v=6">
+<link rel="stylesheet" href="../../navigation.css">
+<link rel="stylesheet" href="../../guides.css">
+<script defer src="../../navigation.js"></script>
+</head>
+<body class="reading handbook">
+<a class="skip" href="#main">Skip to content</a>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M5 12h14m-6-6 6 6-6 6" />
+      </symbol>
+      <symbol id="github" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M12 .7a11.5 11.5 0 0 0-3.64 22.42c.58.1.79-.25.79-.55v-2.14c-3.2.7-3.88-1.36-3.88-1.36-.52-1.34-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.95.1-.75.4-1.26.73-1.55-2.56-.29-5.24-1.28-5.24-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.16 1.18a11 11 0 0 1 5.76 0c2.19-1.49 3.15-1.18 3.15-1.18.64 1.59.24 2.77.12 3.06.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.4-5.26 5.69.42.36.78 1.06.78 2.14v3.17c0 .31.21.66.8.55A11.5 11.5 0 0 0 12 .7Z"
+        />
+      </symbol>
+      <symbol id="download" viewBox="0 0 24 24">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+      </symbol>
+      <symbol id="play" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M6 4a1 1 0 0 1 1.55-.84l13 8a1 1 0 0 1 0 1.68l-13 8A1 1 0 0 1 6 20Z"
+        />
+      </symbol>
+    </svg>
+    <div class="topbar" data-page="guides">
+      <div class="nav-inner">
+        <a class="brand" href="../../"
+          ><img src="../../sun.svg" width="38" height="38" alt="" />OpenDive</a
+        >
+        <nav aria-label="Primary">
+          <a data-section="demo" href="../../#demo">Demos</a
+          ><a data-section="setup" href="../../download/">Downloads</a
+          ><a data-section="latency" href="../../#latency">Speed</a
+          ><a data-section="questions" href="../../#questions">FAQ</a
+          ><a data-section="blog" href="../../inside-opendive/">Blog</a>
+        </nav>
+        <a class="github" href="https://github.com/elreco/opendive"
+          ><svg aria-hidden="true"><use href="#github" /></svg>GitHub<svg
+            class="out"
+            aria-hidden="true"
+          >
+            <use href="#arrow" /></svg
+        ></a>
+      </div>
+    </div>
+<main id="main"><div class="wrap guide-body"><aside><nav aria-label="On this page">
+<a class="eyebrow" href="../">← All guides</a><a href="#how-do-i-choose-a-model">How do I choose a model?</a>
+<a href="#can-i-use-claude">Can I use Claude?</a>
+<a href="#can-i-change-a-request-while-it-runs">Can I change a request while it runs?</a>
+<a href="#what-does-each-provider-receive">What does each provider receive?</a>
+<a href="#does-astra-stream-my-screen">Does Astra stream my screen?</a>
+<a href="#what-do-the-voice-settings-change">What do the voice settings change?</a>
+<a href="#why-can-opendive-hear-me-but-not-speak">Why can OpenDive hear me but not speak?</a>
+<a href="#what-can-i-do-for-free">What can I do for free?</a><a href="../../download/">Download OpenDive ↓</a>
+</nav></aside>
+<article><div class="eyebrow"><a href="../">OpenDive guides</a> &nbsp; / &nbsp; voice</div><h1>Which voice connection should I use?</h1><p>Choose <strong>Gemini Live</strong> for a changing screen, <strong>ChatGPT via Codex</strong> to use an eligible existing account, or <strong>Ollama with Whisper</strong> to work offline after setup. OpenDive is free. External providers can charge for model, audio and image usage.</p>
+<p>Changing voice providers changes how speech is processed. In standard mode <a href="../desktop-control/">Cua Driver</a> still performs the clicks, scrolling and typing.</p>
+<h2 id="how-do-i-choose-a-model">How do I choose a model?</h2>
+<p>Open <strong>Settings → Connection</strong>. Long catalogs start with six suggestions, including your saved model when available. Choose <strong>All compatible</strong> for the rest. OpenDive checks declared capabilities such as vision, tools and audio where the provider supplies them. A custom endpoint still needs a compatible model. Try “Point to the search box” in a test window before enabling input.</p>
+<p>If you use ChatGPT and Whisper is unavailable, <strong>Help me choose</strong> can suggest an audio-capable model on your account. Review where audio will go before you turn on the microphone.</p>
+<h2 id="can-i-use-claude">Can I use Claude?</h2>
+<p>Choose <strong>OpenRouter API</strong>, <strong>Vercel AI Gateway</strong> or <strong>TrustedRouter API</strong> in <strong>Settings → Connection</strong>. Add the gateway’s API key, then select an available Claude model that supports images and tools. Look under <strong>All compatible</strong> if the model is missing from the suggestions. The gateway bills usage separately. OpenDive does not use a Claude Pro or Max login.</p>
+<p>Start with a typed request. For voice input with Claude, start <a href="../offline/">local Whisper</a> and refresh the connection. Look for <strong>Whisper ready</strong>. OpenDive 1.7 and later supports this on all three gateways. Your recording stays on your computer. The gateway and model provider receive the transcript and any shared screenshots. OpenRouter models marked <strong>Voice input</strong> receive audio directly instead.</p>
+<h2 id="can-i-change-a-request-while-it-runs">Can I change a request while it runs?</h2>
+<p>On Gemini Live, OpenRouter Live and OpenAI Realtime, sustained microphone input can interrupt pending work locally while the provider processes the next phrase. A click that already reached an app can still take effect. For a reliable stop, use <strong>Stop</strong>.</p>
+<p>With local Whisper, try “Actually, use the other window” or “Non, plutôt la deuxième fenêtre” during an active task. OpenDive can attach the previous goal and action names to that correction once, for up to 30 seconds. Only the final transcript is used.</p>
+<h2 id="what-does-each-provider-receive">What does each provider receive?</h2>
+<div class="table-frame" tabindex="0" role="region" aria-label="Which voice connection should I use?"><table>
+<thead>
+<tr>
+<th>Connection</th>
+<th>Data path</th>
+<th>Spoken replies</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Gemini Live through Google or OpenRouter</td>
+<td>Audio and primary-screen updates while listening, including during silence</td>
+<td>On by default</td>
+</tr>
+<tr>
+<td>OpenAI Realtime API</td>
+<td>Live audio, prompts and selected screen images</td>
+<td>On by default</td>
+</tr>
+<tr>
+<td>ChatGPT via Codex</td>
+<td>Prompts, selected screenshots and voice clips by default. Local Whisper can replace clips with transcripts.</td>
+<td>On-device voice by default</td>
+</tr>
+<tr>
+<td>Ollama with Whisper</td>
+<td>Speech and vision on your own machine with local servers</td>
+<td>On-device voice by default</td>
+</tr>
+<tr>
+<td>MiniCPM Live</td>
+<td>Audio and repeated screen images to a local Studio server</td>
+<td>On-device voice by default</td>
+</tr>
+</tbody></table></div>
+<h2 id="does-astra-stream-my-screen">Does Astra stream my screen?</h2>
+<p>The <a href="https://developers.openai.com/codex/app-server">Codex model list</a> tells OpenDive which models accept audio clips. The <strong>Voice input</strong> label refers to your microphone. ChatGPT via Codex uses screenshots with requests and action results. An audio-capable model can still use snapshots.</p>
+<p>For a changing screen, Gemini Live sends updates about once a second during voice sessions and skips identical background frames. MiniCPM sends images to a local server for read-only answers. <strong>Live screen</strong> stays visible when you mute the microphone. <strong>Stop</strong> ends sharing.</p>
+<p>Use the chevron to minimize the bar and click the label to type again. With the bar focused, Ctrl+D (⌘D on Mac) starts voice or toggles the microphone. You can also use the waveform button.</p>
+<h2 id="what-do-the-voice-settings-change">What do the voice settings change?</h2>
+<p>Whisper converts speech into text. A text model can still answer aloud. Choose <strong>Settings → Connection → Reply engine</strong> and an installed system voice. To use a cloud voice, first connect Google or the OpenAI API with its own API key. Select the reader for the connection you want. It receives up to 3,000 characters of each final answer, which can include private text, and can incur separate charges. Keep the system voice for offline use.</p>
+<p>For Live connections, the model generates the reply audio. Its voice setting changes how it sounds. The microphone indicator reads five frequency bands from the same input stream and settles when the room is quiet.</p>
+<h2 id="why-can-opendive-hear-me-but-not-speak">Why can OpenDive hear me but not speak?</h2>
+<ol>
+<li>Check the connection name. A ChatGPT sign-in and the OpenAI Realtime API are separate connections.</li>
+<li>Check <strong>Settings → Connection → Speak replies</strong>. Playback is on by default unless you turned it off. A provider may bill for audio. Select a voice for direct Gemini Live or OpenAI Realtime. OpenRouter Live uses its default voice.</li>
+<li>Check your audio output. Start listening and ask a question that needs a model response, such as “What is the heading on this page?” A built-in command can finish with just text feedback.</li>
+<li>Press <strong>Stop</strong> in the bar or tray to end playback and sharing.</li>
+</ol>
+<h2 id="what-can-i-do-for-free">What can I do for free?</h2>
+<p><a href="../commands/">Built-in commands</a> work without a hosted model. <a href="../offline/">Local vision and speech</a> have no per-request API charge. They use your computer’s memory, storage and processing power. Hosted services have their own limits and prices. Check the <a href="https://github.com/elreco/opendive/blob/main/docs/costs.md">cost examples and assumptions</a> against your provider’s current rates.</p>
+<p><a href="../../privacy/">Privacy and AI reporting</a> · <a href="https://github.com/elreco/opendive#choose-a-connection">All supported connections</a></p>
+
+<a href="../../download/" class="button">Download OpenDive ↓</a></article></div></main>
+<footer class="wrap"><a class="brand" href="../../"><img src="../../sun.svg" width="32" height="32" alt="">OpenDive</a>
+<a href="../../download/">Downloads</a>
+<a href="../../guides/">Guides</a>
+<a href="../../privacy/">Privacy</a>
+<a lang="fr" href="../../fr/">Français</a>
+<a href="https://github.com/elreco/opendive">Star on GitHub ↗</a></footer>
+</body>
+</html>

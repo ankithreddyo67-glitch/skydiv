@@ -1,34 +1,102 @@
-# Desktop agent benchmarks · data and reproduction
+# OpenDive · Setup guides in 74 languages
 
-[Read the experiment](../inside-opendive/README.md) · [Compare screenshot sizes](#smaller-screenshots) · [Measure your setup](../latency.md)
+[English](../../README.md) · [Download for your desktop](https://elreco.github.io/opendive/download/) · [Watch the demos](https://elreco.github.io/opendive/#demo)
 
-Keep the original input pixels when comparing model predictions. The current [interface examples](../../README.md#inside-opendive) use a different bar and layout.
+Pick your language to try a command, configure voice input and choose a model. Each guide keeps the names of settings as they appear in the app.
 
-> **Historical results.** These recordings and timings predate OpenDive 1.0. In standard mode, [Cua Driver](../cua-driver.md) now handles app launches and mouse and keyboard input. Use these results as a reference for the earlier setup.
+| Start here | Try next |
+| --- | --- |
+| [Type a local command](../commands.md) | [Preview an action](../screenshots/simulation.png) |
+| [Set up offline speech](../local.md) | [Check session activity](../screenshots/activity.png) |
+| [Desktop permissions](../cua-driver.md) | [Linux sessions](../linux.md#niri-and-sway) |
 
-The [original test inputs](../../test/fixtures/pointing/) preserve the exact pixels shown to the models. The [interactive article](https://elreco.github.io/opendive/inside-opendive/#try-title) plots the saved results on OpenDive illustrations with the same dimensions and target positions. These illustrations are never sent to the models. [Credits](../../README.md#credits).
+[العربية](ar.md) · [বাংলা](bn.md) · [简体中文](zh.md) · [Deutsch](de.md) · [Español](es.md) · [Français](fr.md) · [हिन्दी](hi.md) · [日本語](ja.md) · [Kiswahili](sw.md) · [Português](pt.md) · [Русский](ru.md) · [اردو](ur.md)
 
-[Methods and limits](../latency.md) · [Scoring code](../../scripts/results.js) · [Current interface](../../README.md#inside-opendive) · [Local setup](../local.md)
+| Translated README | Language |
+| --- | --- |
+| [Afrikaans](af.md) | Afrikaans |
+| [Akan · Twi](ak.md) | Akan (Twi) |
+| [አማርኛ](am.md) | Amharic |
+| [العربية](ar.md) | Arabic |
+| [Azərbaycanca](az.md) | Azerbaijani |
+| [বাংলা](bn.md) | Bangla |
+| [Português do Brasil](pt-BR.md) | Brazilian Portuguese |
+| [Български](bg.md) | Bulgarian |
+| [粵語](yue.md) | Cantonese |
+| [Català](ca.md) | Catalan |
+| [Chichewa](ny.md) | Chichewa (Nyanja) |
+| [Hrvatski](hr.md) | Croatian |
+| [Čeština](cs.md) | Czech |
+| [Dansk](da.md) | Danish |
+| [Nederlands](nl.md) | Dutch |
+| [Eesti](et.md) | Estonian |
+| [Filipino](fil.md) | Filipino |
+| [Suomi](fi.md) | Finnish |
+| [Français](fr.md) | French |
+| [Deutsch](de.md) | German |
+| [Ελληνικά](el.md) | Greek |
+| [ગુજરાતી](gu.md) | Gujarati |
+| [Hausa](ha.md) | Hausa |
+| [עברית](he.md) | Hebrew |
+| [हिन्दी](hi.md) | Hindi |
+| [Magyar](hu.md) | Hungarian |
+| [Igbo](ig.md) | Igbo |
+| [Bahasa Indonesia](id.md) | Indonesian |
+| [Italiano](it.md) | Italian |
+| [日本語](ja.md) | Japanese |
+| [ಕನ್ನಡ](kn.md) | Kannada |
+| [Қазақ тілі](kk.md) | Kazakh |
+| [Ikinyarwanda](rw.md) | Kinyarwanda |
+| [한국어](ko.md) | Korean |
+| [Latviešu](lv.md) | Latvian |
+| [Lingála](ln.md) | Lingala |
+| [Lietuvių](lt.md) | Lithuanian |
+| [Malagasy](mg.md) | Malagasy |
+| [Bahasa Melayu](ms.md) | Malay |
+| [മലയാളം](ml.md) | Malayalam |
+| [मराठी](mr.md) | Marathi |
+| [नेपाली](ne.md) | Nepali |
+| [Norsk bokmål](nb.md) | Norwegian Bokmål |
+| [Afaan Oromoo](om.md) | Oromo |
+| [فارسی](fa.md) | Persian |
+| [Polski](pl.md) | Polish |
+| [Português](pt.md) | Portuguese |
+| [ਪੰਜਾਬੀ](pa.md) | Punjabi |
+| [Română](ro.md) | Romanian |
+| [Русский](ru.md) | Russian |
+| [Српски](sr.md) | Serbian (Cyrillic) |
+| [Srpski](sr-Latn.md) | Serbian (Latin) |
+| [chiShona](sn.md) | Shona |
+| [简体中文](zh.md) | Simplified Chinese |
+| [Slovenčina](sk.md) | Slovak |
+| [Slovenščina](sl.md) | Slovenian |
+| [Soomaali](so.md) | Somali |
+| [Sesotho](st.md) | Southern Sotho |
+| [Español](es.md) | Spanish |
+| [Kiswahili](sw.md) | Swahili |
+| [Svenska](sv.md) | Swedish |
+| [தமிழ்](ta.md) | Tamil |
+| [తెలుగు](te.md) | Telugu |
+| [ไทย](th.md) | Thai |
+| [繁體中文](zh-Hant.md) | Traditional Chinese |
+| [Türkçe](tr.md) | Turkish |
+| [Українська](uk.md) | Ukrainian |
+| [اردو](ur.md) | Urdu |
+| [O‘zbek](uz.md) | Uzbek |
+| [Tiếng Việt](vi.md) | Vietnamese |
+| [Wolof](wo.md) | Wolof |
+| [isiXhosa](xh.md) | Xhosa |
+| [Èdè Yorùbá](yo.md) | Yoruba |
+| [isiZulu](zu.md) | Zulu |
 
-Run `npm run results` from the project root. No API calls or model downloads. Each JSONL file has one JSON object per line. Times are milliseconds. In the pointing files, `point` is in 0–1000 coordinates and `box` is in original PNG pixels. The original `hit` flags use the first version of the test, which misplaced the checkbox. The scorer applies the [corrected reference rectangle](../latency.md#pointing-at-controls) without changing the logs. An unanswered question counts as a miss.
+## Voice and text
 
-- [Voice scroll with ChatGPT connected](scroll-chatgpt.jsonl) and [local Whisper alone](scroll-local.jsonl) record the first changed pixels in an offscreen Electron window. Each file has one setup row, a warm-up and ten alternating scrolls. [How to reproduce the test](../fast-voice.md#run-the-test).
-- [Gemini Live](gemini.jsonl) transcribes the eight setup and first-action measurements from the [original table](../latency.md#raw-timings).
-- [Local overlay](overlay.jsonl) records all 20 warm submissions in order.
-- Whisper [first pass](whisper.jsonl) and [repeat](whisper-repeat.jsonl) include one first request before each set of five warm requests.
-- MiniCPM [initial](minicpm-start.jsonl), [warm](minicpm-warm.jsonl), [Memory Saver](minicpm-saver.jsonl) and [repeat](minicpm-saver-repeat.jsonl) share the same changing-circle test. Memory figures are KiB.
-- Original PNGs with [Qwen3-VL 2B](qwen3-vl-2b.jsonl), [4B](qwen3-vl-4b.jsonl), [8B](qwen3-vl-8b.jsonl), [Gemma 3 4B](gemma3-4b.jsonl) and [Studio Qwen4](studio-qwen4.jsonl). The [earlier 4B run](qwen3-vl-4b-repeat.jsonl) illustrates run-to-run variation.
+In [the current downloads](../../README.md#download), go to **Settings → Connection → Language**. Choose **Automatic** if you switch languages, or select one to help with short spoken requests. Save your changes.
 
-## Smaller screenshots
+- You can type a request in any language your model understands. The picker sets a preference for replies. It doesn’t install a language pack.
+- For [local speech](../local.md#add-voice-with-whisper), install multilingual Whisper. A model with `.en` in its name only recognizes English. Each cloud model has its own voice coverage.
+- The [shortcut list](../../app/phrases.json) contains the exact phrases OpenDive can handle without a vision model. Type a matching phrase to try it offline. In a local Whisper session the same shortcut runs after transcription.
 
-I tried resizing each image and saving it as a JPEG at quality 78. Each run made seven separate requests. The tests ran at different times on a working Mac. These results don’t isolate the cost of resizing.
+## Help with translations
 
-| Model | Long edge | Median | Corrected hits |
-| --- | ---: | ---: | ---: |
-| [Qwen3-VL 2B](qwen-2b-480.jsonl) | 480 | 1,919 ms | 6/7 |
-| [Qwen3-VL 2B](qwen-2b-640.jsonl) | 640 | 2,023 ms | 7/7 |
-| [Qwen3-VL 4B](qwen-4b-480.jsonl) | 480 | 3,130 ms | 7/7 |
-| [Qwen3-VL 4B](qwen-4b-640.jsonl) | 640 | 2,867 ms | 7/7 |
-| [Qwen4 35B-A3B, 10 GB Memory Saver](studio-qwen4-saver.jsonl) | 640 | 16,149 ms | 7/7 |
-
-The 2B model at 480 pixels didn’t give a usable point for **Skip for now**. I included that attempt in both the timing and the score. A separate fully loaded Studio run lost its connection during warm-up, before any valid point. It has no timing in the table.
+I used AI to draft these guides. They still need review by native speakers. If a phrase sounds off, [suggest a change](../../CONTRIBUTING.md) in the corresponding Markdown file. Keep the names of settings and the literal commands `label` and `open downloads` in English. You can translate the greeting after `label`.

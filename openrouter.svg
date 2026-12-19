@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1052" viewBox="0 0 480 526" font-family="Arial, sans-serif">
+<title>OpenDive · openrouter · benchmark illustration</title>
+<rect x="16" y="12" width="448" height="494" rx="25" fill="#fffbf6" stroke="#eaddd6"/>
+<svg x="38" y="37" width="36" height="36" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect width="128" height="128" rx="31" fill="#291b2b"/>
+  <defs>
+    <linearGradient id="dusk" x1=".42" y1="0" x2=".58" y2="1">
+      <stop stop-color="#ffbf5d"/>
+      <stop offset=".48" stop-color="#ff7137"/>
+      <stop offset="1" stop-color="#fc3853"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#dusk)" d="
+    M16 62a48 48 0 0 1 96 0H16Z
+    M16.4 69H111.6Q111 75 108.5 81H19.5Q17 75 16.4 69Z
+    M23 88H105Q101 94 96 98H32Q27 94 23 88Z
+    M42 105H86Q64 116 42 105Z
+  "/>
+</svg>
+
+<text x="86" y="54" font-size="19" fill="#301e2b" font-weight="700" text-anchor="start">Welcome to OpenDive</text>
+<text x="86" y="73" font-size="12" fill="#76616a" font-weight="400" text-anchor="start">Choose a connection, then check access.</text>
+<text x="421" y="62" font-size="19" fill="#76616a" font-weight="400" text-anchor="start">×</text>
+<rect x="38" y="95" width="404" height="39" rx="12" fill="#eaddd6" stroke="none"/>
+<rect x="40" y="98" width="133" height="33" rx="10" fill="#fffbf6" stroke="none"/>
+<text x="107" y="119" font-size="12" fill="#301e2b" font-weight="600" text-anchor="middle">Connection</text>
+<text x="240" y="119" font-size="12" fill="#76616a" font-weight="600" text-anchor="middle">Permissions</text>
+<text x="373" y="119" font-size="12" fill="#76616a" font-weight="600" text-anchor="middle">Preferences</text>
+<text x="38" y="164" font-size="13" fill="#301e2b" font-weight="700" text-anchor="start">Provider</text>
+<rect x="38" y="174" width="404" height="38" rx="10" fill="none" stroke="#eaddd6"/>
+<text x="52" y="198" font-size="14" fill="#301e2b" font-weight="400" text-anchor="start">OpenRouter API</text>
+<text x="422" y="196" font-size="16" fill="#76616a" font-weight="400" text-anchor="start">⌄</text>
+<text x="38" y="243" font-size="13" fill="#301e2b" font-weight="700" text-anchor="start">OpenRouter API key</text>
+<text x="375" y="243" font-size="12" fill="#af341e" font-weight="600" text-anchor="start">Get a key ↗</text>
+<rect x="38" y="254" width="404" height="38" rx="10" fill="none" stroke="#eaddd6"/>
+<text x="52" y="278" font-size="14" fill="#76616a" font-weight="400" text-anchor="start">sk-or-…</text>
+<text x="38" y="324" font-size="13" fill="#301e2b" font-weight="700" text-anchor="start">Model</text>
+<text x="442" y="324" font-size="12" fill="#af341e" font-weight="500" text-anchor="end">Voice + screen</text>
+<rect x="38" y="335" width="404" height="38" rx="10" fill="none" stroke="#eaddd6"/>
+<text x="52" y="359" font-size="14" fill="#301e2b" font-weight="400" text-anchor="start">google/gemini-3.5-flash · Voice</text>
+<text x="422" y="357" font-size="16" fill="#76616a" font-weight="400" text-anchor="start">⌄</text>
+<text x="38" y="399" font-size="12" fill="#76616a" font-weight="400" text-anchor="start">OpenRouter bills your API account. Your prompts, screen images</text>
+<text x="38" y="419" font-size="12" fill="#76616a" font-weight="400" text-anchor="start">and voice clips may go to third-party model providers.</text>
+<rect x="38" y="438" width="404" height="1" rx="0" fill="#eaddd6" stroke="none"/>
+<text x="52" y="475" font-size="14" fill="#76616a" font-weight="600" text-anchor="start">Skip for now</text>
+<rect x="354" y="450.5" width="88" height="38" rx="10" fill="#c63c21" stroke="none"/>
+<text x="398" y="475" font-size="14" fill="white" font-weight="600" text-anchor="middle">Continue</text>
+</svg>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="232" viewBox="0 0 480 116" font-family="Arial, sans-serif">
+<title>OpenDive · command · benchmark illustration</title>
+<rect x="16" y="12" width="448" height="84" rx="25" fill="#fffbf6" stroke="#eaddd6"/>
+<svg x="31" y="25" width="32" height="32" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect width="128" height="128" rx="31" fill="#291b2b"/>
+  <defs>
+    <linearGradient id="dusk" x1=".42" y1="0" x2=".58" y2="1">
+      <stop stop-color="#ffbf5d"/>
+      <stop offset=".48" stop-color="#ff7137"/>
+      <stop offset="1" stop-color="#fc3853"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#dusk)" d="
+    M16 62a48 48 0 0 1 96 0H16Z
+    M16.4 69H111.6Q111 75 108.5 81H19.5Q17 75 16.4 69Z
+    M23 88H105Q101 94 96 98H32Q27 94 23 88Z
+    M42 105H86Q64 116 42 105Z
+  "/>
+</svg>
+
+<text x="75" y="46" font-size="14" fill="#301e2b" font-weight="400" text-anchor="start">Find the next design review on my calendar</text>
+<g transform="translate(392 41)" stroke="#76616a" stroke-width="1.7" fill="#fffbf6"><path d="M-7-4H7M-7 4H7"/><circle cx="2" cy="-4" r="2"/><circle cx="-2" cy="4" r="2"/></g>
+<rect x="415" y="22" width="38" height="38" rx="19" fill="#c63c21" stroke="none"/>
+<path d="M434 49V33m-6 6 6-6 6 6" fill="none" stroke="white" stroke-width="2"/>
+<text x="39" y="80" font-size="12" fill="#76616a" font-weight="400" text-anchor="start">●  ChatGPT · gpt-6.3-astra</text>
+</svg>

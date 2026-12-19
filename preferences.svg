@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1070" viewBox="0 0 480 535" font-family="Arial, sans-serif">
+<title>OpenDive · preferences · benchmark illustration</title>
+<rect x="16" y="12" width="448" height="503" rx="25" fill="#fffbf6" stroke="#eaddd6"/>
+<svg x="38" y="37" width="36" height="36" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect width="128" height="128" rx="31" fill="#291b2b"/>
+  <defs>
+    <linearGradient id="dusk" x1=".42" y1="0" x2=".58" y2="1">
+      <stop stop-color="#ffbf5d"/>
+      <stop offset=".48" stop-color="#ff7137"/>
+      <stop offset="1" stop-color="#fc3853"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#dusk)" d="
+    M16 62a48 48 0 0 1 96 0H16Z
+    M16.4 69H111.6Q111 75 108.5 81H19.5Q17 75 16.4 69Z
+    M23 88H105Q101 94 96 98H32Q27 94 23 88Z
+    M42 105H86Q64 116 42 105Z
+  "/>
+</svg>
+
+<text x="86" y="54" font-size="19" fill="#301e2b" font-weight="700" text-anchor="start">Welcome to OpenDive</text>
+<text x="86" y="73" font-size="12" fill="#76616a" font-weight="400" text-anchor="start">Choose a connection, then check access.</text>
+<text x="421" y="62" font-size="19" fill="#76616a" font-weight="400" text-anchor="start">×</text>
+<rect x="38" y="95" width="404" height="39" rx="12" fill="#eaddd6" stroke="none"/>
+<rect x="307" y="98" width="133" height="33" rx="10" fill="#fffbf6" stroke="none"/>
+<text x="107" y="119" font-size="12" fill="#76616a" font-weight="600" text-anchor="middle">Connection</text>
+<text x="240" y="119" font-size="12" fill="#76616a" font-weight="600" text-anchor="middle">Permissions</text>
+<text x="373" y="119" font-size="12" fill="#301e2b" font-weight="600" text-anchor="middle">Preferences</text>
+<text x="38" y="176" font-size="13" fill="#301e2b" font-weight="700" text-anchor="start">Show OpenDive</text>
+<text x="434" y="176" font-size="12" fill="#76616a" font-weight="500" text-anchor="end">Ctrl + Space</text>
+<text x="38" y="216" font-size="13" fill="#301e2b" font-weight="700" text-anchor="start">Custom instructions</text>
+<rect x="38" y="227" width="404" height="80" rx="10" fill="none" stroke="#eaddd6"/>
+<text x="48" y="252" font-size="14" fill="#76616a" font-weight="400" text-anchor="start">How should OpenDive work with you?</text>
+<text x="38" y="346" font-size="13" fill="#301e2b" font-weight="700" text-anchor="start">Slower mouse movement</text>
+<rect x="422" y="332" width="17" height="17" rx="2" fill="white" stroke="#76616a"/>
+<text x="38" y="372" font-size="12" fill="#76616a" font-weight="400" text-anchor="start">While working, OpenDive moves to the tray. Use the shortcut to</text>
+<text x="38" y="390" font-size="12" fill="#76616a" font-weight="400" text-anchor="start">bring it back, or choose Stop from the tray.</text>
+<text x="38" y="421" font-size="12" fill="#76616a" font-weight="400" text-anchor="start">▸  Local commands &amp; shortcuts</text>
+<rect x="38" y="447" width="404" height="1" rx="0" fill="#eaddd6" stroke="none"/>
+<text x="52" y="484" font-size="14" fill="#76616a" font-weight="600" text-anchor="start">Skip for now</text>
+<rect x="354" y="459.5" width="88" height="38" rx="10" fill="#c63c21" stroke="none"/>
+<text x="398" y="484" font-size="14" fill="white" font-weight="600" text-anchor="middle">Continue</text>
+</svg>

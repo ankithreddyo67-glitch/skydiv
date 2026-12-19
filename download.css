@@ -1,0 +1,342 @@
+/* Match the centre of the text group to the centre of the viewport.
+   Equal clearance keeps the fixed header away from short layouts. */
+@media (min-width: 851px) {
+  .sunset {
+    display: grid;
+    align-items: center;
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding-block: var(--bar-size);
+  }
+  .sunset::before {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    inset: 0;
+    transform: none;
+    background: url("../skyline.svg") 73.5% 68% / cover no-repeat;
+  }
+  .landing h1 {
+    font-size: clamp(64px, min(6.65vw, 13.4dvh), 122px);
+  }
+  .landing {
+    padding: 0;
+  }
+}
+@media (min-width: 851px) and (max-height: 620px) {
+  body {
+    --bar-size: clamp(62px, 15vh, 86px);
+  }
+  .landing h1 {
+    font-size: min(7vw, 12vh);
+  }
+  .landing .actions {
+    margin-block: 18px 8px;
+  }
+}
+
+.landing .eyebrow {
+  display: inline-block;
+  margin-bottom: 16px;
+}
+h1 {
+  font-size: clamp(76px, 6.65vw, 122px);
+}
+.actions {
+  margin: 30px 0 13px;
+  gap: 22px;
+}
+.button {
+  gap: 12px;
+  padding: 16px 25px;
+}
+#detail {
+  font-size: 14px;
+  font-weight: 600;
+  color: #40232b;
+}
+main.wrap {
+  max-width: 1070px;
+  padding-top: clamp(44px, 5vw, 86px);
+}
+.head,
+.links,
+.links a,
+.build a span,
+.os,
+.tips {
+  display: flex;
+  align-items: center;
+}
+.head,
+.tips {
+  justify-content: space-between;
+}
+.head {
+  padding-bottom: 32px;
+}
+h2 {
+  font-size: clamp(46px, 4.2vw, 70px);
+}
+main a {
+  font-size: 16px;
+  color: var(--red);
+  font-weight: 650;
+}
+main a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.system {
+  display: grid;
+  grid-template-columns: 30% 1fr;
+  border-top: 1px solid var(--rule);
+  padding: 30px 0;
+  scroll-margin-top: 12px;
+}
+.os {
+  gap: 16px;
+  align-self: start;
+  padding-top: 9px;
+}
+.os svg {
+  width: 31px;
+  height: 31px;
+  stroke-width: 1.55;
+}
+h3 {
+  font-size: clamp(27px, 2.4vw, 36px);
+}
+.build {
+  display: grid;
+  grid-template-columns: 30% 36% 34%;
+  align-items: center;
+  padding: 8px 0 13px;
+  gap: 0;
+}
+.chip {
+  font-weight: 650;
+  font-size: 18px;
+  letter-spacing: -0.03em;
+}
+.suggested .chip:after {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 100%;
+  margin: 0 0 2px 9px;
+  background: #d74927;
+}
+.build a {
+  display: block;
+  width: fit-content;
+}
+.build span,
+.links a {
+  gap: 8px;
+}
+.build svg,
+.links svg {
+  width: 17px;
+  height: 17px;
+}
+small {
+  display: block;
+  color: #705d62;
+  font-size: 13px;
+  font-weight: 500;
+  margin-left: 25px;
+}
+.choices p {
+  margin: 7px 0 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: #68525c;
+  max-width: 68ch;
+}
+.choices p a {
+  font-size: inherit;
+}
+.links {
+  border-top: 1px solid var(--rule);
+  gap: 12px 32px;
+  padding: 23px 0;
+  flex-wrap: wrap;
+}
+.tips {
+  margin: 44px 0 80px;
+  padding: 42px 5%;
+  border-radius: 24px;
+  background: #ffead8;
+  gap: 28px;
+}
+.tips div {
+  max-width: 57%;
+}
+.tips p {
+  margin-bottom: 10px;
+}
+@media (min-width: 851px) and (max-width: 1079px) {
+  .actions {
+    gap: 12px;
+  }
+  #other {
+    font-size: 14px;
+  }
+  .button {
+    padding: 14px 18px;
+    font-size: 15px;
+  }
+}
+@media (max-width: 950px) {
+  .system {
+    grid-template-columns: 27% 1fr;
+  }
+  .os {
+    gap: 10px;
+  }
+  .os svg {
+    width: 24px;
+    height: 24px;
+  }
+  .build {
+    grid-template-columns: 32% 36% 32%;
+  }
+  .chip {
+    font-size: 16px;
+  }
+}
+@media (max-width: 850px) {
+  .sunset {
+    display: grid;
+    align-items: center;
+    min-height: 100dvh;
+    height: auto;
+    padding: 0 0 clamp(244px, 32vh, 345px);
+    background: linear-gradient(#fff8ea, #ffe1c1);
+  }
+  .sunset:before {
+    height: 310px;
+    background-size: 860px 483.75px;
+    background-position: 70% bottom;
+  }
+  .landing {
+    text-align: center;
+    padding-top: 20px;
+  }
+  .actions {
+    justify-content: center;
+  }
+  h1 {
+    font-size: 69px;
+  }
+  .system {
+    display: block;
+  }
+  .os {
+    margin-bottom: 12px;
+    padding: 0;
+  }
+  .tips {
+    display: block;
+  }
+  .tips div {
+    margin-top: 20px;
+    max-width: none;
+  }
+}
+@media (max-width: 650px) {
+  .sunset {
+    padding-bottom: clamp(218px, 31vh, 280px);
+  }
+  .sunset:before {
+    height: 252px;
+    background-size: 660px 371.25px;
+    background-position: 80% bottom;
+  }
+  .landing {
+    padding-top: 30px;
+  }
+  .landing .eyebrow {
+    font-size: 11px;
+  }
+  h1 {
+    font-size: clamp(55px, 14vw, 68px);
+  }
+  h1 em {
+    font-size: 1.22em;
+  }
+  .actions {
+    gap: 12px;
+    flex-direction: column;
+    margin: 24px 0 8px;
+  }
+  #detail {
+    font-size: 13px;
+  }
+  #other {
+    font-size: 14px;
+  }
+  .head {
+    display: block;
+    padding-bottom: 20px;
+  }
+  .head h2 {
+    margin-bottom: 9px;
+  }
+  h2 {
+    font-size: 44px;
+  }
+  .build {
+    grid-template-columns: 30% 36% 34%;
+  }
+  .build a,
+  .chip {
+    font-size: 14px;
+  }
+  .build span {
+    gap: 4px;
+  }
+  .build svg {
+    width: 14px;
+  }
+  .build small {
+    margin-left: 18px;
+    font-size: 12px;
+  }
+  .suggested .chip:after {
+    display: none;
+  }
+  .links {
+    display: grid;
+  }
+  .tips {
+    margin: 22px 0 46px;
+    padding: 28px 20px;
+  }
+  .tips p {
+    font-size: 16px;
+  }
+}
+@media (max-width: 470px) {
+  .build {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 6px;
+  }
+  .chip {
+    grid-column: span 2;
+    font-size: 15px;
+  }
+  .os {
+    margin-bottom: 4px;
+  }
+}
+
+@media (max-width: 550px) {
+  .sunset:before {
+    background-size: 560px 315px;
+    background-position: 90% bottom;
+  }
+}

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1182" viewBox="0 0 480 591" font-family="Arial, sans-serif">
+<title>OpenDive · connect · benchmark illustration</title>
+<rect x="16" y="12" width="448" height="559" rx="25" fill="#251c26" stroke="#4c3b48"/>
+<svg x="38" y="37" width="36" height="36" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect width="128" height="128" rx="31" fill="#291b2b"/>
+  <defs>
+    <linearGradient id="dusk" x1=".42" y1="0" x2=".58" y2="1">
+      <stop stop-color="#ffbf5d"/>
+      <stop offset=".48" stop-color="#ff7137"/>
+      <stop offset="1" stop-color="#fc3853"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#dusk)" d="
+    M16 62a48 48 0 0 1 96 0H16Z
+    M16.4 69H111.6Q111 75 108.5 81H19.5Q17 75 16.4 69Z
+    M23 88H105Q101 94 96 98H32Q27 94 23 88Z
+    M42 105H86Q64 116 42 105Z
+  "/>
+</svg>
+
+<text x="86" y="54" font-size="19" fill="#fff6ed" font-weight="700" text-anchor="start">Welcome to OpenDive</text>
+<text x="86" y="73" font-size="12" fill="#cfb9c2" font-weight="400" text-anchor="start">Choose a connection, then check access.</text>
+<text x="421" y="62" font-size="19" fill="#cfb9c2" font-weight="400" text-anchor="start">×</text>
+<rect x="38" y="95" width="404" height="39" rx="12" fill="#4c3b48" stroke="none"/>
+<rect x="40" y="98" width="133" height="33" rx="10" fill="#251c26" stroke="none"/>
+<text x="107" y="119" font-size="12" fill="#fff6ed" font-weight="600" text-anchor="middle">Connection</text>
+<text x="240" y="119" font-size="12" fill="#cfb9c2" font-weight="600" text-anchor="middle">Permissions</text>
+<text x="373" y="119" font-size="12" fill="#cfb9c2" font-weight="600" text-anchor="middle">Preferences</text>
+<text x="38" y="164" font-size="13" fill="#fff6ed" font-weight="700" text-anchor="start">Provider</text>
+<rect x="38" y="174" width="404" height="38" rx="10" fill="none" stroke="#4c3b48"/>
+<text x="52" y="198" font-size="14" fill="#fff6ed" font-weight="400" text-anchor="start">ChatGPT subscription · Codex</text>
+<text x="422" y="196" font-size="16" fill="#cfb9c2" font-weight="400" text-anchor="start">⌄</text>
+<text x="38" y="233" font-size="12" fill="#ffac85" font-weight="400" text-anchor="start">Connected to ChatGPT</text>
+<text x="38" y="267" font-size="13" fill="#fff6ed" font-weight="700" text-anchor="start">Model</text>
+<text x="442" y="267" font-size="12" fill="#ffac85" font-weight="500" text-anchor="end">Voice + screen</text>
+<rect x="38" y="278" width="404" height="38" rx="10" fill="none" stroke="#4c3b48"/>
+<text x="52" y="302" font-size="14" fill="#fff6ed" font-weight="400" text-anchor="start">gpt-6.3-astra · Voice</text>
+<text x="422" y="300" font-size="16" fill="#cfb9c2" font-weight="400" text-anchor="start">⌄</text>
+<text x="38" y="347" font-size="13" fill="#fff6ed" font-weight="700" text-anchor="start">Processing speed</text>
+<rect x="38" y="358" width="404" height="38" rx="10" fill="none" stroke="#4c3b48"/>
+<text x="52" y="382" font-size="14" fill="#fff6ed" font-weight="400" text-anchor="start">Use Codex settings</text>
+<text x="422" y="380" font-size="16" fill="#cfb9c2" font-weight="400" text-anchor="start">⌄</text>
+<text x="38" y="416" font-size="12" fill="#cfb9c2" font-weight="400" text-anchor="start">Faster tiers use more of your ChatGPT allowance.</text>
+<text x="38" y="462" font-size="12" fill="#cfb9c2" font-weight="400" text-anchor="start">Selected screen images and voice clips go to ChatGPT.</text>
+<rect x="38" y="503" width="404" height="1" rx="0" fill="#4c3b48" stroke="none"/>
+<text x="52" y="540" font-size="14" fill="#cfb9c2" font-weight="600" text-anchor="start">Skip for now</text>
+<rect x="354" y="515.5" width="88" height="38" rx="10" fill="#c63c21" stroke="none"/>
+<text x="398" y="540" font-size="14" fill="white" font-weight="600" text-anchor="middle">Continue</text>
+</svg>

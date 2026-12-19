@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Offline voice control with Ollama and Whisper | OpenDive</title>
+<!-- site:start -->
+<meta name="robots" content="max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<meta property="og:site_name" content="OpenDive">
+<meta property="og:locale" content="en_US">
+<meta property="og:type" content="article">
+<link rel="alternate" type="application/rss+xml" title="OpenDive developer guides" href="../../guides/feed.xml">
+<meta property="og:url" content="https://elreco.github.io/opendive/guides/offline/">
+<meta property="og:title" content="Offline voice control with Ollama and Whisper | OpenDive">
+<meta property="og:description" content="Set up local vision and speech recognition for OpenDive. Check that screenshots and audio stay on your computer and test with the network disconnected.">
+<meta property="og:image" content="https://elreco.github.io/opendive/social.png">
+<meta property="og:image:alt" content="OpenDive">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Offline voice control with Ollama and Whisper | OpenDive">
+<meta name="twitter:description" content="Set up local vision and speech recognition for OpenDive. Check that screenshots and audio stay on your computer and test with the network disconnected.">
+<meta name="twitter:image" content="https://elreco.github.io/opendive/social.png">
+<link rel="alternate" type="text/plain" href="../../llms.txt" title="OpenDive project guide">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../../fonts/dm-sans.woff2">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Offline voice control with Ollama and Whisper","image":"https://elreco.github.io/opendive/social.png","description":"Set up local vision and speech recognition for OpenDive. Check that screenshots and audio stay on your computer and test with the network disconnected.","mainEntityOfPage":"https://elreco.github.io/opendive/guides/offline/","about":{"@id":"https://elreco.github.io/opendive/#app"},"inLanguage":"en","author":{"@type":"Organization","name":"OpenDive contributors","url":"https://github.com/elreco/opendive"}},{"@type":"WebPage","@id":"https://elreco.github.io/opendive/guides/offline/#page","url":"https://elreco.github.io/opendive/guides/offline/","name":"Offline voice control with Ollama and Whisper | OpenDive","description":"Set up local vision and speech recognition for OpenDive. Check that screenshots and audio stay on your computer and test with the network disconnected.","inLanguage":"en","isPartOf":{"@id":"https://elreco.github.io/opendive/#site"},"about":{"@id":"https://elreco.github.io/opendive/#app"},"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"OpenDive","item":"https://elreco.github.io/opendive/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://elreco.github.io/opendive/guides/"},{"@type":"ListItem","position":3,"name":"Offline voice control with Ollama and Whisper","item":"https://elreco.github.io/opendive/guides/offline/"}]}}]}</script>
+<!-- site:end -->
+<meta name="description" content="Set up local vision and speech recognition for OpenDive. Check that screenshots and audio stay on your computer and test with the network disconnected.">
+<link rel="canonical" href="https://elreco.github.io/opendive/guides/offline/">
+<meta name="theme-color" content="#fff8ea">
+<link rel="icon" href="../../icon.svg">
+<link rel="stylesheet" href="../../site.css?v=6">
+<link rel="stylesheet" href="../../navigation.css">
+<link rel="stylesheet" href="../../guides.css">
+<script defer src="../../navigation.js"></script>
+</head>
+<body class="reading handbook">
+<a class="skip" href="#main">Skip to content</a>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M5 12h14m-6-6 6 6-6 6" />
+      </symbol>
+      <symbol id="github" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M12 .7a11.5 11.5 0 0 0-3.64 22.42c.58.1.79-.25.79-.55v-2.14c-3.2.7-3.88-1.36-3.88-1.36-.52-1.34-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.95.1-.75.4-1.26.73-1.55-2.56-.29-5.24-1.28-5.24-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.16 1.18a11 11 0 0 1 5.76 0c2.19-1.49 3.15-1.18 3.15-1.18.64 1.59.24 2.77.12 3.06.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.4-5.26 5.69.42.36.78 1.06.78 2.14v3.17c0 .31.21.66.8.55A11.5 11.5 0 0 0 12 .7Z"
+        />
+      </symbol>
+      <symbol id="download" viewBox="0 0 24 24">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+      </symbol>
+      <symbol id="play" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M6 4a1 1 0 0 1 1.55-.84l13 8a1 1 0 0 1 0 1.68l-13 8A1 1 0 0 1 6 20Z"
+        />
+      </symbol>
+    </svg>
+    <div class="topbar" data-page="guides">
+      <div class="nav-inner">
+        <a class="brand" href="../../"
+          ><img src="../../sun.svg" width="38" height="38" alt="" />OpenDive</a
+        >
+        <nav aria-label="Primary">
+          <a data-section="demo" href="../../#demo">Demos</a
+          ><a data-section="setup" href="../../download/">Downloads</a
+          ><a data-section="latency" href="../../#latency">Speed</a
+          ><a data-section="questions" href="../../#questions">FAQ</a
+          ><a data-section="blog" href="../../inside-opendive/">Blog</a>
+        </nav>
+        <a class="github" href="https://github.com/elreco/opendive"
+          ><svg aria-hidden="true"><use href="#github" /></svg>GitHub<svg
+            class="out"
+            aria-hidden="true"
+          >
+            <use href="#arrow" /></svg
+        ></a>
+      </div>
+    </div>
+<main id="main"><div class="wrap guide-body"><aside><nav aria-label="On this page">
+<a class="eyebrow" href="../">← All guides</a><a href="#check-vision-before-adding-voice">1. Check vision before adding voice</a>
+<a href="#connect-local-speech-recognition">2. Connect local speech recognition</a>
+<a href="#verify-offline-operation">3. Verify offline operation</a>
+<a href="#does-local-whisper-make-chatgpt-offline">Does local Whisper make ChatGPT offline?</a><a href="../../download/">Download OpenDive ↓</a>
+</nav></aside>
+<article><div class="eyebrow"><a href="../">OpenDive guides</a> &nbsp; / &nbsp; offline</div><h1>Offline voice control with Ollama and Whisper</h1><p>For offline voice control, Whisper converts speech to text and a local vision model interprets the screen. OpenDive handles recognized shortcuts directly. You need internet access for the initial downloads.</p>
+<p>Whisper transcribes speech. A local vision model can interpret the screen. The bundled <a href="../desktop-control/">Cua Driver</a> carries out standard desktop input, including clicks and typing, without a cloud connection.</p>
+<h2 id="check-vision-before-adding-voice">1. Check vision before adding voice</h2>
+<p>Install <a href="https://ollama.com/download">Ollama</a> on the same computer, disable cloud features and start the local server. Download a vision model in a terminal.</p>
+<pre><code class="language-sh">ollama pull qwen3-vl:2b-instruct
+</code></pre>
+<p>In <strong>Settings → Connection</strong>, select <strong>Ollama</strong>, choose the installed model and save. With a visible menu on a test page, type “What options are in this menu?” A screen question exercises vision. A command like <code>scroll down</code> can succeed even when the vision model is unavailable.</p>
+<h2 id="connect-local-speech-recognition">2. Connect local speech recognition</h2>
+<p>Use the <a href="https://github.com/elreco/opendive/blob/main/docs/local.md#add-voice-with-whisper">Whisper server setup instructions</a>. The helper requires a separate build and model download. Its build instructions have been tested on Apple silicon. Windows and Linux builds may need extra setup.</p>
+<p>Start the server, choose <strong>Refresh</strong> in OpenDive and check that Whisper is ready. Allow microphone access before starting voice. Try “scroll down” on a long page. If the transcription is wrong, check the selected language and microphone before changing your vision model.</p>
+<h2 id="verify-offline-operation">3. Verify offline operation</h2>
+<p>Stop any hosted Live session. Disconnect from the network, keep the two local servers running, then repeat both the spoken shortcut and the screen question. If only the shortcut works, check the local model and screen permissions. If typing works but speech fails, check Whisper and microphone access.</p>
+<h2 id="does-local-whisper-make-chatgpt-offline">Does local Whisper make ChatGPT offline?</h2>
+<p>No. Local Whisper can keep the audio on your computer, but a request that needs ChatGPT can still send a transcript and a screenshot to the service. Pair Whisper with local vision for offline use. <a href="../voice/">Compare what each connection shares</a>.</p>
+
+<a href="../../download/" class="button">Download OpenDive ↓</a></article></div></main>
+<footer class="wrap"><a class="brand" href="../../"><img src="../../sun.svg" width="32" height="32" alt="">OpenDive</a>
+<a href="../../download/">Downloads</a>
+<a href="../../guides/">Guides</a>
+<a href="../../privacy/">Privacy</a>
+<a lang="fr" href="../../fr/">Français</a>
+<a href="https://github.com/elreco/opendive">Star on GitHub ↗</a></footer>
+</body>
+</html>
