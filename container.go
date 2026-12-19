@@ -1,8 +1,5 @@
-//go:generate go run github.com/skydive-project/skydive/graffiti/gendecoder -package github.com/skydive-project/skydive/topology
-//go:generate go run github.com/mailru/easyjson/easyjson $GOFILE
-
 /*
- * Copyright (C) 2019 Red Hat, Inc.
+ * Copyright (C) 2018 Red Hat, Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,106 +15,168 @@
  *
  */
 
-package topology
+package k8s
 
 import (
-	"bufio"
-	"encoding/json"
 	"fmt"
-	"net"
-	"os"
 	"strings"
 
-	"github.com/skydive-project/skydive/graffiti/getter"
+	"github.com/skydive-project/skydive/graffiti/filters"
 	"github.com/skydive-project/skydive/graffiti/graph"
+	"github.com/skydive-project/skydive/graffiti/logging"
+	"github.com/skydive-project/skydive/probe"
+	"github.com/skydive-project/skydive/topology"
+
+	v1 "k8s.io/api/core/v1"
+	"k8s.io/client-go/kubernetes"
 )
 
-// ContainerMetadata describe the metadata of a docker container
-// easyjson:json
-// gendecoder
-type ContainerMetadata struct {
-	ID             string
-	Image          string `json:",omitempty"`
-	ImageID        string `json:",omitempty"`
-	Runtime        string
-	Status         string
-	InitProcessPID int64
-	Hosts          Hosts          `json:",omitempty"`
-	Labels         graph.Metadata `json:",omitempty" field:"Metadata"`
+type containerProbe struct {
+	*graph.EventHandler
+	*KubeCache
+	graph            *graph.Graph
+	containerIndexer *graph.MetadataIndexer
 }
 
-// Hosts describes a /etc/hosts file
-// easyjson:json
-// gendecoder
-type Hosts struct {
-	IP       string         `json:",omitempty"`
-	Hostname string         `json:",omitempty"`
-	ByIP     graph.Metadata `json:",omitempty" field:"Metadata"`
+func (c *containerProbe) newMetadata(pod *v1.Pod, container *v1.Container) graph.Metadata {
+	m := NewMetadataFields(&pod.ObjectMeta)
+	m.SetField("Pod", pod.Name)
+	m.SetField("Name", container.Name)
+	m.SetField("Image", container.Image)
+	return NewMetadata(Manager, "container", m, container, container.Name)
 }
 
-func newHosts() *Hosts {
-	return &Hosts{ByIP: graph.Metadata{}}
+func (c *containerProbe) dump(pod *v1.Pod, name string) string {
+	return fmt.Sprintf("container{Namespace: %s, Pod: %s, Name: %s}", pod.Namespace, pod.Name, name)
 }
 
-// ReadHosts parses a 'hosts' file such as /etc/hosts
-func ReadHosts(path string) (*Hosts, error) {
-	file, err := os.Open(path)
-	if err != nil {
-		return nil, err
+// OnAdd is called when a new Kubernetes resource has been created
+func (c *containerProbe) OnAdd(obj interface{}) {
+	if pod, ok := obj.(*v1.Pod); ok {
+		logging.GetLogger().Debugf("Added/Updated pod{Namespace: %s, Name: %s}", pod.Namespace, pod.Name)
+
+		c.graph.Lock()
+		defer c.graph.Unlock()
+
+		wasUpdated := make(map[string]bool)
+
+		for i, container := range pod.Spec.Containers {
+			uid := graph.GenID(string(pod.GetUID()), container.Name)
+			m := c.newMetadata(pod, &container)
+			if i < len(pod.Status.ContainerStatuses) {
+				if splitted := strings.SplitN(pod.Status.ContainerStatuses[i].ContainerID, "://", 2); len(splitted) == 2 {
+					m.SetField(MetadataField("Runtime"), splitted[0])
+					m.SetField(MetadataField("ContainerID"), splitted[1])
+				}
+			}
+			if node := c.graph.GetNode(uid); node == nil {
+				var err error
+
+				node, err = c.graph.NewNode(uid, m)
+				if err != nil {
+					logging.GetLogger().Error(err)
+					continue
+				}
+				c.NotifyEvent(graph.NodeAdded, node)
+				logging.GetLogger().Debugf("Added %s", c.dump(pod, container.Name))
+			} else {
+				if err := c.graph.SetMetadata(node, m); err != nil {
+					logging.GetLogger().Error(err)
+					continue
+				}
+				c.NotifyEvent(graph.NodeUpdated, node)
+				logging.GetLogger().Debugf("Updated %s", c.dump(pod, container.Name))
+			}
+			wasUpdated[container.Name] = true
+		}
+
+		nodes, _ := c.containerIndexer.Get(pod.Namespace, pod.Name)
+		for _, node := range nodes {
+			name, _ := node.GetFieldString(MetadataField("Name"))
+			if !wasUpdated[name] {
+				if err := c.graph.DelNode(node); err != nil {
+					logging.GetLogger().Error(err)
+					continue
+				}
+				c.NotifyEvent(graph.NodeDeleted, node)
+				logging.GetLogger().Debugf("Deleted %s", c.dump(pod, name))
+			}
+		}
 	}
-	defer file.Close()
-
-	hosts := newHosts()
-	scanner := bufio.NewScanner(file)
-	for scanner.Scan() {
-		line := scanner.Text()
-
-		if err := scanner.Err(); err != nil {
-			return nil, err
-		}
-
-		if i := strings.IndexByte(line, '#'); i >= 0 {
-			// Discard comment.
-			line = line[0:i]
-		}
-
-		f := strings.Fields(line)
-		if len(f) < 2 {
-			continue
-		}
-
-		ip := net.ParseIP(f[0])
-		if ip == nil {
-			continue
-		}
-
-		if ip.IsLoopback() {
-			continue
-		}
-
-		hosts.IP = ip.String()
-		ips := make([]string, len(f))
-		for i := 1; i < len(f); i++ {
-			hosts.Hostname = strings.ToLower(f[i])
-			ips[i-1] = hosts.Hostname
-		}
-		hosts.ByIP[hosts.IP] = ips
-	}
-
-	return hosts, nil
 }
 
-// ContainerMetadataDecoder implements a json message raw decoder
-func ContainerMetadataDecoder(raw json.RawMessage) (getter.Getter, error) {
-	var m ContainerMetadata
-	if err := json.Unmarshal(raw, &m); err != nil {
-		return nil, fmt.Errorf("unable to unmarshal container metadata %s: %s", string(raw), err)
-	}
-
-	return &m, nil
+// OnUpdate is called when a Kubernetes resource has been updated
+func (c *containerProbe) OnUpdate(oldObj, newObj interface{}) {
+	c.OnAdd(newObj)
 }
 
-// RegisterContainer registers container metadata decoder
-func RegisterContainer() {
-	graph.NodeMetadataDecoders["Container"] = ContainerMetadataDecoder
+// OnDelete is called when a Kubernetes resource has been deleted
+func (c *containerProbe) OnDelete(obj interface{}) {
+	if pod, ok := obj.(*v1.Pod); ok {
+		logging.GetLogger().Debugf("Deleted pod{Namespace: %s, Name: %s}", pod.Namespace, pod.Name)
+
+		c.graph.Lock()
+		defer c.graph.Unlock()
+
+		containerNodes, _ := c.containerIndexer.Get(pod.Namespace, pod.Name)
+		for _, containerNode := range containerNodes {
+			name, _ := containerNode.GetFieldString(MetadataField("Name"))
+			if err := c.graph.DelNode(containerNode); err != nil {
+				logging.GetLogger().Error(err)
+				continue
+			}
+			c.NotifyEvent(graph.NodeDeleted, containerNode)
+			logging.GetLogger().Debugf("Deleted %s", c.dump(pod, name))
+		}
+	}
+}
+
+func newContainerProbe(client interface{}, g *graph.Graph) Subprobe {
+	c := &containerProbe{
+		EventHandler: graph.NewEventHandler(100),
+		graph:        g,
+	}
+
+	containerFilter := newTypesFilter(Manager, "container")
+	c.containerIndexer = newObjectIndexerFromFilter(g, c, containerFilter, MetadataFields("Namespace", "Pod")...)
+	c.containerIndexer.Start()
+	c.KubeCache = RegisterKubeCache(client.(*kubernetes.Clientset).CoreV1().RESTClient(), &v1.Pod{}, "pods", c)
+	return c
+}
+
+func newPodContainerLinker(g *graph.Graph) probe.Handler {
+	podIndexer := newResourceIndexer(g, Manager, "pod", MetadataFields("Namespace", "Name"))
+	containerIndexer := newResourceIndexer(g, Manager, "container", MetadataFields("Namespace", "Pod"))
+	return newResourceLinker(g, podIndexer, containerIndexer, topology.OwnershipMetadata())
+}
+
+func newDockerIndexer(g *graph.Graph) *graph.MetadataIndexer {
+	m := graph.NewElementFilter(filters.NewAndFilter(
+		filters.NewTermStringFilter("Type", "container"),
+	))
+
+	return graph.NewMetadataIndexer(g, g, m, "Container.ID")
+}
+
+func newContainerDockerLinker(g *graph.Graph) probe.Handler {
+	containerProbe := GetSubprobe(Manager, "container")
+	if containerProbe == nil {
+		return nil
+	}
+
+	containerFilter := newTypesFilter(Manager, "container")
+	containerIndexer := newObjectIndexerFromFilter(g, containerProbe, containerFilter, MetadataFields("ContainerID")...)
+	containerIndexer.Start()
+
+	dockerIndexer := newDockerIndexer(g)
+	dockerIndexer.Start()
+
+	ml := graph.NewMetadataIndexerLinker(g, containerIndexer, dockerIndexer, NewEdgeMetadata(Manager, "container"))
+
+	linker := &Linker{
+		ResourceLinker: ml.ResourceLinker,
+	}
+	ml.AddEventListener(linker)
+
+	return linker
 }
