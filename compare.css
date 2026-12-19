@@ -1,0 +1,170 @@
+header {
+  padding: calc(var(--bar-size) + clamp(24px, 4vw, 70px)) 0
+    clamp(56px, 8vw, 130px);
+  background:
+    linear-gradient(90deg, #fff4e2 2%, #fff4e2ed 34%, #fff4e200 73%),
+    url(../skyline.svg) 73% 50% / cover;
+}
+header h1 {
+  font-size: clamp(50px, 6.6vw, 104px);
+  margin: 18px 0 24px;
+}
+header p {
+  max-width: min(54%, 36em);
+  font-size: clamp(17px, 1.3vw, 21px);
+  line-height: 1.55;
+}
+.actions {
+  margin-top: 30px;
+  flex-wrap: wrap;
+}
+article.wrap {
+  max-width: 980px;
+  padding-block: 12px 88px;
+  font-size: clamp(16px, 1.3vw, 20px);
+}
+article h2 {
+  margin: clamp(46px, 6vw, 85px) auto 24px 0;
+  font-size: clamp(37px, 4.4vw, 72px);
+  line-height: 1.05;
+  text-align: left;
+}
+article p {
+  max-width: 68ch;
+  margin: 1.1em 0;
+}
+article :is(p, td) a {
+  color: var(--red);
+  font-weight: 620;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  text-decoration-color: #de9875;
+}
+code {
+  font-size: 0.9em;
+  background: #fbe9d8;
+  padding: 0.15em 0.38em;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  line-height: 1.45;
+  font-size: 0.95em;
+}
+th,
+td {
+  text-align: left;
+  vertical-align: top;
+  padding: 22px;
+  border-bottom: 1px solid var(--rule);
+}
+th:first-child {
+  width: 19%;
+  padding-left: 0;
+}
+td {
+  width: 40.5%;
+}
+thead th {
+  font-weight: 750;
+}
+tr > :nth-child(2) {
+  background: #ffefd9;
+}
+thead th:nth-child(2) {
+  color: var(--red);
+  border-radius: 16px 16px 0 0;
+}
+.source {
+  font-size: 0.85em;
+  color: #704d48;
+  max-width: 90ch;
+}
+@media (max-width: 850px) {
+  header {
+    background:
+      linear-gradient(#fff4e2 30%, #fff4e2eb 51%, transparent 86%),
+      url(../skyline.svg) 68% bottom/auto 74% no-repeat;
+    padding-bottom: clamp(150px, 34vw, 295px);
+  }
+  header p {
+    max-width: 38em;
+  }
+  header .actions {
+    justify-content: flex-start;
+  }
+  .actions {
+    gap: 16px;
+  }
+  article.wrap {
+    width: 89%;
+  }
+  th,
+  td {
+    padding: 12px;
+  }
+}
+@media (max-width: 600px) {
+  header .eyebrow {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+  }
+  header p {
+    font-size: 16px;
+  }
+  header h1 {
+    font-size: 11.2vw;
+  }
+  .actions {
+    font-size: 14px;
+  }
+  .button {
+    font-size: 14px;
+    gap: 6px;
+    padding: 12px 16px;
+  }
+  .actions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  header .actions {
+    margin-top: 18px;
+  }
+  header {
+    background:
+      linear-gradient(#fff4e2 44%, #fff4e2de 66%, transparent 89%),
+      url(../skyline.svg) 72% bottom/auto 50% no-repeat;
+  }
+  table {
+    font-size: 14px;
+  }
+  tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  thead th:first-child {
+    display: none;
+  }
+  tbody th:first-child {
+    grid-column: 1/-1;
+    color: var(--red);
+    padding: 16px 0 6px;
+  }
+  th:first-child,
+  td {
+    width: auto;
+  }
+  th,
+  td {
+    padding: 10px;
+    overflow-wrap: anywhere;
+  }
+  thead th {
+    font-size: 15px;
+  }
+  tr > :nth-child(2) {
+    background: #fff0dd;
+  }
+}
