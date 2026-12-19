@@ -1,137 +1,30 @@
-[![GitHub license](https://img.shields.io/badge/license-Apache%20license%202.0-blue.svg)](https://github.com/skydive-project/skydive/blob/master/LICENSE)
-[![Slack Invite](https://img.shields.io/badge/Slack:-%23skydive&hyphen;project%20invite-blue.svg?style=plastic&logo=slack)](https://slack.skydive.network)
-[![Slack Channel](https://img.shields.io/badge/Slack:-%23skydive&hyphen;project-blue.svg?style=plastic&logo=slack)](https://skydive-project.slack.com)
-[![Weekly minutes](https://img.shields.io/badge/Weekly%20Meeting%20Minutes-Thu%2010:30am%20CEST-blue.svg?style=plastic)](https://docs.google.com/document/d/1eri4vyjmAwxiWs2Kp4HYdCUDWACF_HXZDrDL8WcPF-o/edit?ts=5d946ad5#heading=h.g8f8gdfq0un9)
-[![Go Report Card](https://goreportcard.com/badge/github.com/skydive-project/skydive)](https://goreportcard.com/badge/github.com/skydive-project/skydive)
-[![CII Best Practices](https://bestpractices.coreinfrastructure.org/projects/2695/badge)](https://bestpractices.coreinfrastructure.org/projects/2695)
-[![StackShare](https://img.shields.io/badge/tech-stack-0690fa.svg?style=flat)](https://stackshare.io/skydive-project/skydive)
-[![PyPI](https://img.shields.io/pypi/v/skydive-client.svg)](https://pypi.org/project/skydive-client/)
+# OpenDive for Windows · Microsoft Store packaging
 
-# Skydive
+| Channel | How an update reaches users |
+| --- | --- |
+| [GitHub releases](https://github.com/elreco/opendive/releases) | Desktop release downloads |
+| [Microsoft Store](https://apps.microsoft.com/detail/9PC95D0GF9H9) | A separate MSIX submission and Microsoft certification |
 
-Skydive is an open source real-time network topology and protocols analyzer.
-It aims to provide a comprehensive way of understanding what is happening in
-the network infrastructure.
+## Build and inspect the package
 
-Skydive agents collect topology information and flows and forward them to a
-central agent for further analysis. All the information is stored in an
-Elasticsearch database.
+The [Microsoft Store workflow](../../.github/workflows/store.yml) builds and unpacks an x64 MSIX for each stable GitHub release. The tag must match the version in `package.json` and the commit must be on main. Manual runs only build the package. The unsigned package appears under **Actions → Microsoft Store → Artifacts**. The Store delivers updates to Store installations after certification.
 
-Skydive is SDN-agnostic but provides SDN drivers in order to enhance the
-topology and flows information.
+## Optional submission setup
 
-![](https://github.com/skydive-project/skydive.network/raw/images/overview.gif)
+Set the repository variables `MS_STORE_IDENTITY`, `MS_STORE_PUBLISHER` and `MS_STORE_DISPLAY_NAME` from the existing product. To enable submission, follow [Microsoft's Partner Center setup](https://learn.microsoft.com/en-us/windows/apps/publish/msstore-dev-cli/github-actions). Restrict the `microsoft-store` GitHub environment to protected release tags and store `AZURE_AD_TENANT_ID`, `SELLER_ID`, `AZURE_AD_APPLICATION_CLIENT_ID` and `AZURE_AD_APPLICATION_SECRET` as environment secrets. Only set the repository variable `MS_STORE_PUBLISH` to `true` after setup. Leaving it unset keeps submissions off. Pull requests never run the submission job.
 
-## Key features
+The x64 MSIX contains OpenDive, the bundled [Cua Driver](../../docs/cua-driver.md) and an optional [Xbox Game Bar widget](https://learn.microsoft.com/en-us/xbox/game-bar/guide/pkg-manifest) for Windows desktop. Its Show and Stop arguments are fixed in the manifest. The widget opens or stops OpenDive. Desktop input still goes through Cua Driver. Opening the desktop app honors the automatic listening preference.
 
-* Captures network topology and flows
-* Full history of network topology and flows
-* Distributed
-* Ability to follow a flow along a path in the topology
-* Supports VMs and Containers infrastructure
-* Unified query language for topology and flows (Gremlin)
-* Web and command line interfaces
-* REST API
-* Easy to deploy (standalone executable)
-* Connectors to OpenStack, Docker, OpenContrail, Kubernetes
+Use PowerShell 7 on Windows x64 with Visual Studio 2022 C++ and UWP tools and Windows SDK 10.0.26100.0. Run `npm ci` in the project root. The build downloads the [Game Bar SDK](https://www.nuget.org/packages/Microsoft.Gaming.XboxGameBar/7.3.2607010) from NuGet and verifies its checksum.
 
-## Quick start
+Supply the three product identity fields from Partner Center and a new output directory outside the repository.
 
-### All-in-one
-
-The easiest way to get started is to download the latest binary and to run it using the `all-in-one` mode :
-
-```console
-curl -Lo - https://github.com/skydive-project/skydive-binaries/raw/jenkins-builds/skydive-latest.gz | gzip -d > skydive && chmod +x skydive && sudo mv skydive /usr/local/bin/
-
-SKYDIVE_ETCD_DATA_DIR=/tmp SKYDIVE_ANALYZER_LISTEN=0.0.0.0:8082 sudo -E /usr/local/bin/skydive allinone
+```powershell
+./packaging/store/Build.ps1 -Identity $packageName -Publisher $publisherCN -DisplayName $publisherDisplayName -OutputDirectory $newBuildPath
 ```
 
-Open a browser to http://localhost:8082 to access the analyzer Web UI.
+The build checks the packaged source files and extracts the unsigned MSIX using MakeAppx. Microsoft signs the Store release. Increase the application version before subsequent releases.
 
-### Helm
+Run `npm run check` and `npm run smoke`. On a signed installation, choose **Skip for now** and type `label Hello`. Test **Win+G → Widgets → OpenDive** with the desktop app closed and running. Check Show, Stop, closing and reopening the widget, and the update and privacy links in the tray. Confirm that Show reuses the running instance.
 
-If you are using Kubernetes then you can deploy skydive using helm directly from Git:
-
-```console
-helm plugin install https://github.com/aslafy-z/helm-git --version 0.10.0
-helm repo add skydive git+https://github.com/skydive-project/skydive@contrib/charts
-helm repo update
-helm install skydive-analyzer skydive/skydive-analyzer
-helm install skydive-agent skydive/skydive-agent
-kubectl port-forward service/skydive-analyzer 8082:8082
-```
-
-Open a browser to http://localhost:8082 to access the analyzer Web UI.
-
-### Docker
-
-```console
-docker run -d --privileged --pid=host --net=host -p 8082:8082 -p 8081:8081 \
-    -e SKYDIVE_ANALYZER_LISTEN=0.0.0.0:8082 \
-    -v /var/run/docker.sock:/var/run/docker.sock -v /run/netns:/var/run/netns \
-    skydive/skydive allinone
-```
-
-Open a browser to http://localhost:8082 to access the analyzer Web UI.
-
-### Docker Compose
-
-To quick set up a more complete working environment (with history support), [Docker Compose](https://docs.docker.com/compose/)
-can be used to automatically start an Elasticsearch container, a Skydive analyzer
-container and a Skydive agent container.
-
-```console
-curl -o docker-compose.yml https://raw.githubusercontent.com/skydive-project/skydive/master/contrib/docker/docker-compose.yml
-docker-compose up
-```
-
-You can also use the Skydive [command line client](https://skydive-project.github.io/skydive/getting-started/client/) with:
-```console
-docker run --net=host -ti skydive/skydive client query "g.V()"
-```
-
-Open a browser to http://localhost:8082 to access the analyzer Web UI.
-
-## Documentation
-
-Skydive documentation can be found here:
-
-* http://skydive.network/documentation
-
-The Skydive REST API is described using swagger [here](http://skydive.network/swagger).
-
-## Tutorials
-
-Skydive tutorials can be found here:
-
-* http://skydive.network/tutorials/first-steps-1.html
-
-## Get involved
-
-* Weekly meeting
-    * [General - Weekly meeting](https://meet.jit.si/skydive-project) - every Thursday at 5:00 - 5:30 PM CET ([Calendar](https://calendar.google.com/calendar/u/2?cid=c2t5ZGl2ZXNvZnR3YXJlQGdtYWlsLmNvbQ))
-    * [Minutes](https://docs.google.com/document/d/1eri4vyjmAwxiWs2Kp4HYdCUDWACF_HXZDrDL8WcPF-o/edit?ts=5d946ad5#heading=h.g8f8gdfq0un9)
-
-* Slack
-    * Invite : https://slack.skydive.network
-    * Workspace : https://skydive-project.slack.com
-
-## Contributing
-
-Your contributions are more than welcome. Please check
-https://github.com/skydive-project/skydive/blob/master/CONTRIBUTING.md
-to know about the process.
-
-## License
-
-This software is licensed under the Apache License, Version 2.0 (the
-"License"); you may not use this software except in compliance with the
-License.
-You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
+See [Microsoft's distribution guide](https://learn.microsoft.com/en-us/xbox/game-bar/guide/distribution) for Store submission and Game Bar discovery.
