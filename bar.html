@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; media-src 'self' blob:; style-src 'self' 'unsafe-inline'"
+    />
+    <title>OpenDive</title>
+    <link
+      rel="preload"
+      href="../assets/dm-sans.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <form id="command">
+        <div id="sun" title="Drag to move OpenDive">
+          <svg viewBox="0 0 128 128" role="img" aria-label="OpenDive">
+            <defs>
+              <linearGradient id="sunset" x1="0" y1="0" x2=".18" y2="1">
+                <stop stop-color="#ffbb52" />
+                <stop offset=".48" stop-color="#ff7439" />
+                <stop offset="1" stop-color="#fa3551" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M16 62a48 48 0 0 1 96 0H16Z M16.4 69H111.6Q111 75 108.5 81H19.5Q17 75 16.4 69Z M23 88H105Q101 94 96 98H32Q27 94 23 88Z M42 105H86Q64 116 42 105Z"
+            />
+          </svg>
+        </div>
+        <div id="entry">
+          <button type="button" id="expandBar" title="Expand bar" hidden>
+            <span id="compactText">OpenDive</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+          <textarea
+            id="prompt"
+            rows="1"
+            dir="auto"
+            placeholder="Ask OpenDive…"
+            autocomplete="off"
+            aria-label="Command"
+            title="Enter to send · Shift+Enter for a new line"
+          ></textarea>
+          <div id="identity" hidden>
+            <span id="dot"></span><span id="activeModel"></span>
+            <span id="sharing" hidden
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="14" rx="3" />
+                <path d="M12 18v3M8 21h8" /></svg
+              ><span id="sharingMode"></span></span
+            ><span id="state" role="status"></span>
+          </div>
+        </div>
+        <button type="button" id="gear" title="Settings" aria-label="Settings">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 7h7m4 0h5M4 17h3m4 0h9" />
+            <circle cx="13" cy="7" r="2.5" />
+            <circle cx="9" cy="17" r="2.5" />
+          </svg>
+        </button>
+        <button
+          id="muteReply"
+          type="button"
+          title="Silence this reply"
+          aria-label="Silence this reply"
+          hidden
+        >
+          <svg viewBox="0 0 24 24">
+            <path d="M3 9h4l5-4v14l-5-4H3z M16 9l6 6m-6 0 6-6" />
+          </svg>
+        </button>
+        <button id="stop" type="button" hidden title="Stop" aria-label="Stop">
+          <svg viewBox="0 0 24 24">
+            <rect
+              x="6"
+              y="6"
+              width="12"
+              height="12"
+              rx="2"
+              fill="currentColor"
+            />
+          </svg>
+        </button>
+        <button
+          type="button"
+          id="micToggle"
+          hidden
+          title="Mute microphone"
+          aria-label="Mute microphone"
+        >
+          <svg viewBox="0 0 24 24" class="mutedMic">
+            <path
+              d="m2 2 20 20 M9 4a3 3 0 0 1 6 1v6 M9 9v2a3 3 0 0 0 4.5 2.6 M5 10v1a7 7 0 0 0 12 4.9 M19 10v1q0 1-.3 2 M12 18v4"
+            />
+          </svg>
+          <span class="waves" id="micLevel" aria-hidden="true"
+            ><i></i><i></i><i></i><i></i><i></i
+          ></span>
+        </button>
+        <button id="go" title="Start voice" aria-label="Start voice">
+          <svg class="mic" viewBox="0 0 24 24">
+            <rect x="9" y="3" width="6" height="12" rx="3" />
+            <path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg
+          ><svg class="arrow" viewBox="0 0 24 24">
+            <path d="M12 20V4m-7 7 7-7 7 7" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          id="fold"
+          title="Minimize bar"
+          aria-label="Minimize bar"
+          aria-expanded="true"
+        >
+          <svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6" /></svg>
+        </button>
+      </form>
+      <div id="taskStrip" hidden>
+        <span id="taskMode"></span
+        ><button type="button" id="editTask">Change request</button>
+      </div>
+      <div id="approval" role="status" hidden>Waiting for approval</div>
+      <section id="response" hidden>
+        <div id="resultNotice" role="status" hidden></div>
+        <div role="status" id="answer" tabindex="-1" dir="auto"></div>
+        <button id="continueTask" type="button" hidden>Continue</button>
+        <div id="voiceNotice" role="status" hidden></div>
+        <button id="dismiss" title="Dismiss">×</button>
+        <div id="whisperHelp" hidden>
+          <button type="button" id="whisperGuide">Local setup guide ↗</button>
+          <button type="button" id="whisperCheck">Refresh</button>
+        </div>
+      </section>
+      <form id="settings" hidden>
+        <header>
+          <img src="../assets/icon.svg" width="36" alt="" />
+          <div>
+            <strong id="title">Welcome to OpenDive</strong
+            ><small id="subtitle">Set up your desktop assistant</small>
+          </div>
+          <button type="button" id="quit">Quit OpenDive</button>
+          <button type="button" id="back" aria-label="Close settings">×</button>
+        </header>
+        <nav id="settingsTabs">
+          <button type="button" id="tabConnection">Connection</button
+          ><button type="button" id="tabPermissions">Permissions</button
+          ><button type="button" id="tabOptions">Preferences</button>
+        </nav>
+        <section id="guidePage" hidden aria-labelledby="guideTitle">
+          <button type="button" id="guideBack">‹ Back</button>
+          <h2 id="guideTitle" tabindex="-1">What would you like to use?</h2>
+          <div id="guideChoices">
+            <button type="button" data-route="live">
+              <strong>Live screen sharing</strong>
+              <span>Gemini Live with a Google or OpenRouter key</span>
+            </button>
+            <button type="button" data-route="chat">
+              <strong>Use my ChatGPT plan</strong>
+              <span>Voice clips or local Whisper with screen snapshots</span>
+            </button>
+            <button type="button" data-route="local">
+              <strong>Keep speech and screenshots on this computer</strong>
+              <span>Ollama or MonstarX Studio with local Whisper</span>
+            </button>
+            <p>You can review everything before saving.</p>
+          </div>
+          <div id="guideResult" hidden>
+            <label for="guideProvider">Connection</label>
+            <select id="guideProvider"></select>
+            <div id="guideSummary" role="status">
+              <strong id="guideModel"></strong>
+              <p id="guideStatus"></p>
+              <p id="guideInstall" hidden>
+                <code>ollama pull qwen3-vl:2b-instruct</code>
+              </p>
+            </div>
+            <p id="guidePrivacy"></p>
+            <p id="guideSpeed"></p>
+            <div class="row">
+              <button type="button" id="guideDocs">Local setup guide ↗</button>
+              <button type="button" id="guideRefresh">Refresh</button>
+            </div>
+            <button type="button" class="primary" id="useSetup">
+              Review setup
+            </button>
+          </div>
+        </section>
+        <section id="connectionPage">
+          <div class="row providerHeading">
+            <label for="provider">Provider</label>
+            <button type="button" id="chooseSetup">Help me choose</button>
+          </div>
+          <select id="provider">
+            <option value="chatgpt">ChatGPT subscription · Codex</option>
+            <option value="gemini">Gemini Live · Google AI Studio</option>
+            <option value="routerlive">Gemini Live · OpenRouter</option>
+            <option value="api">OpenAI API · Realtime</option>
+            <option value="openrouter">OpenRouter API</option>
+            <option value="trustedrouter">TrustedRouter API</option>
+            <option value="vercel">Vercel AI Gateway</option>
+            <option value="deepseek">DeepSeek API</option>
+            <option value="custom">OpenAI-compatible API</option>
+            <optgroup label="On this computer">
+              <option value="studio">MonstarX Studio</option>
+              <option value="ollama">Ollama</option>
+              <option value="minicpm">MiniCPM Live · Experimental</option>
+            </optgroup>
+          </select>
+          <div id="plan" class="row">
+            <span id="account" role="status"></span
+            ><button id="login" type="button" hidden>Sign in ↗</button>
+            <button id="codexGuide" type="button" hidden>
+              Get Codex CLI ↗
+            </button>
+          </div>
+          <div id="chatVoice" hidden>
+            <label class="row"
+              >Use local Whisper for voice<input
+                type="checkbox"
+                id="localVoice"
+                aria-describedby="chatVoiceDetail"
+            /></label>
+            <p id="chatVoiceDetail">
+              Run simple commands like “scroll down” on this computer. Other
+              requests send text and a screenshot to ChatGPT. Requires a local
+              Whisper server.
+            </p>
+          </div>
+          <div id="localPanel" hidden>
+            <div class="row">
+              <span id="localState" role="status"></span>
+              <button id="rescan" type="button">Refresh</button>
+            </div>
+            <button type="button" id="localGuide">Local setup guide ↗</button>
+          </div>
+          <div id="customBase" hidden>
+            <label for="baseUrl">Base URL</label>
+            <input
+              id="baseUrl"
+              aria-describedby="baseHint"
+              inputmode="url"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="https://gateway.example.com/v1"
+            />
+            <p id="baseHint" role="status"></p>
+          </div>
+          <div id="api" hidden>
+            <div class="row">
+              <label for="key" id="keyLabel">OpenAI API key</label>
+              <button type="button" id="getKey" hidden>Get a key ↗</button>
+            </div>
+            <div class="row">
+              <input
+                id="key"
+                type="password"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="sk-…"
+              /><button type="button" id="remove">Remove</button>
+            </div>
+          </div>
+          <div class="row modelLabel">
+            <label id="modelLabel" for="modelList">Model</label
+            ><span id="capability"></span>
+          </div>
+          <select
+            id="modelList"
+            aria-label="Model"
+            aria-describedby="modelPath"
+          ></select>
+          <div class="modelInfo">
+            <span id="modelPath" role="status"></span>
+            <button
+              type="button"
+              id="moreModels"
+              aria-controls="modelList"
+              hidden
+            ></button>
+          </div>
+          <input
+            id="model"
+            hidden
+            aria-label="Custom model ID"
+            aria-describedby="modelPath"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <div id="replyOptions" hidden>
+            <label class="row" for="speakReplies"
+              >Speak replies<input type="checkbox" id="speakReplies"
+            /></label>
+            <label id="readerRow" class="row" hidden
+              >Reply engine
+              <select id="reader" aria-describedby="replyHint">
+                <option value="system">On device · System voice</option>
+                <optgroup label="Google · API key required">
+                  <option value="gemini-3.8-flash-lite-tts">
+                    Gemini 3.8 Flash-Lite TTS
+                  </option>
+                  <option value="gemini-3.8-flash-tts">
+                    Gemini 3.8 Flash TTS
+                  </option>
+                </optgroup>
+                <optgroup label="OpenAI · API key required">
+                  <option value="gpt-realtime-2.1-mini">
+                    GPT Realtime 2.1 Mini
+                  </option>
+                  <option value="gpt-realtime-2.1">GPT Realtime 2.1</option>
+                </optgroup>
+              </select>
+            </label>
+            <label class="row" id="systemVoiceRow" hidden
+              >Device voice<select id="systemVoice"></select
+            ></label>
+            <label class="row" id="geminiVoiceRow" hidden
+              >Gemini voice<select
+                id="geminiVoice"
+                aria-describedby="replyHint"
+              ></select
+            ></label>
+            <label class="row" id="apiVoiceRow" hidden
+              >OpenAI Realtime voice<select
+                id="apiVoice"
+                aria-describedby="replyHint"
+              ></select
+            ></label>
+            <p id="replyHint"></p>
+          </div>
+          <div class="languagePicker">
+            <label for="language">Language</label>
+            <select id="language" aria-describedby="languageHint"></select>
+          </div>
+          <p id="languageHint" aria-live="polite"></p>
+          <p id="languageExamples" hidden></p>
+          <div id="speedOptions" hidden>
+            <label for="speed">Processing speed</label>
+            <select id="speed"></select>
+            <p>
+              Faster tiers use more of your ChatGPT allowance. They also shorten
+              the pause for direct voice input to ChatGPT.
+            </p>
+          </div>
+          <p id="notice"></p>
+          <p id="fallback" hidden></p>
+        </section>
+        <section id="permissionPage" hidden>
+          <p id="intro">
+            Screen capture and desktop control let OpenDive work with your apps.
+            The microphone is optional. Tests stay on this computer.
+          </p>
+          <div class="permission">
+            <div>
+              <b id="inputName">Desktop control</b>
+              <p id="inputDetail"></p>
+            </div>
+            <div class="permissionActions">
+              <button type="button" id="inputPerm"></button>
+              <button
+                type="button"
+                id="inputRepair"
+                title="Reset only this macOS permission and request it again"
+                hidden
+              >
+                Repair access
+              </button>
+            </div>
+          </div>
+          <div class="permission">
+            <div>
+              <b>Screen capture</b>
+              <p id="screenDetail">Read the active screen to find controls.</p>
+            </div>
+            <div class="permissionActions">
+              <button type="button" id="screenPerm"></button>
+              <button
+                type="button"
+                id="screenRepair"
+                title="Reset only this macOS permission and request it again"
+                hidden
+              >
+                Repair access
+              </button>
+            </div>
+          </div>
+          <div class="permission" id="micRow">
+            <div>
+              <b>Microphone</b>
+              <p id="micDetail">Listen for spoken commands.</p>
+            </div>
+            <div class="permissionActions">
+              <button type="button" id="micPerm"></button>
+              <button
+                type="button"
+                id="micRepair"
+                title="Reset only this macOS permission and request it again"
+                hidden
+              >
+                Repair access
+              </button>
+            </div>
+          </div>
+          <p id="permissionStatus" role="status" aria-live="polite"></p>
+          <button type="button" id="checkAll">Check all permissions</button>
+          <div id="voiceOptions">
+            <label class="row"
+              >Listen automatically on launch<input
+                type="checkbox"
+                id="autoListen"
+            /></label>
+            <p id="voiceNote"></p>
+          </div>
+        </section>
+        <section id="optionsPage" hidden>
+          <div class="sessionCard">
+            <div id="windowOptions" hidden>
+              <label for="workWindow">Work area</label>
+              <select id="workWindow">
+                <option value="">Foreground · Main screen</option>
+              </select>
+              <button type="button" id="listWindows">
+                Find background windows
+              </button>
+              <p>
+                Choose an open window on any display. Only selected window
+                controls are shared in background mode. No desktop images or
+                foreground fallback. Resets on quit.
+              </p>
+            </div>
+            <section id="browserOptions" hidden>
+              <label class="row" for="autoBrowser"
+                >Connect my browser automatically<input
+                  type="checkbox"
+                  id="autoBrowser"
+                  aria-describedby="browserHint"
+              /></label>
+              <p id="browserHint">
+                For web tasks, let Cua connect to signed-in Chrome, Edge, Brave
+                or Chromium and accept the browser’s debugging prompt. Page data
+                goes to your model. Use only on a trusted computer.
+              </p>
+              <p id="debugNotice" hidden>
+                Remote debugging exposes open pages, cookies and storage to
+                local processes. It can stay on after disconnecting. Turn it off
+                in the browser’s Inspect → Remote debugging page. Setup may
+                bring the browser forward.
+              </p>
+              <button type="button" id="temporaryBrowser">
+                Open temporary browser
+              </button>
+              <p id="temporaryHint">
+                Work in a separate signed-out tab without sharing desktop
+                images. Closing the session deletes its profile. Requires a
+                model with native tools.
+              </p>
+              <p id="linuxBrowserHint" hidden>
+                On Linux, trusted clicks and dialogs can bring the browser
+                forward.
+              </p>
+            </section>
+            <label class="row" for="simulate"
+              >Simulate actions<input id="simulate" type="checkbox"
+            /></label>
+            <p>
+              Preview the first batch without acting. Screen and voice requests
+              still use your connection. Resets on quit.
+            </p>
+            <details id="activity">
+              <summary>
+                Session activity <span id="activityCount"></span>
+              </summary>
+              <p>
+                Last 50 requests. Only reported tokens and costs are shown.
+                Totals may be partial. No prompts or screenshots are stored
+                here.
+              </p>
+              <div id="activityList"></div>
+              <button type="button" id="clearActivity">Clear activity</button>
+            </details>
+          </div>
+          <div class="row">
+            <label>Show OpenDive</label><kbd id="shortcut"></kbd>
+          </div>
+          <label class="row" for="startAtLogin"
+            >Start OpenDive at login<input
+              type="checkbox"
+              id="startAtLogin"
+              aria-describedby="loginHint"
+          /></label>
+          <p id="loginHint">
+            Opens quietly in the tray with the shortcut ready. The microphone
+            and screen stay off until you ask. Quit closes OpenDive until the
+            next login or launch.
+          </p>
+          <p id="loginUnavailable" hidden>
+            Available in the installed app. Use an OS launcher shortcut to open
+            OpenDive from a closed state.
+          </p>
+          <p id="loginError" role="alert" hidden></p>
+          <div id="windowsBar" hidden>
+            <label class="row" for="barInTaskbar"
+              >Show in taskbar and Alt + Tab<input
+                id="barInTaskbar"
+                type="checkbox"
+            /></label>
+            <label class="row" for="captureBar"
+              >Allow screenshots of the bar<input
+                id="captureBar"
+                type="checkbox"
+                aria-describedby="captureHint"
+            /></label>
+            <p id="captureHint">
+              Screen sharing and recordings can include your requests, replies
+              and settings. Approval windows stay protected.
+            </p>
+          </div>
+          <div class="driverCard">
+            <strong>Cua Driver</strong
+            ><button type="button" id="studio">Apps &amp; tools ↗</button>
+            <p id="driverHint">
+              OpenDive uses Cua automatically. Open this panel to check the
+              connection or test a tool.
+            </p>
+          </div>
+          <label class="row" for="showCursor"
+            >Show agent cursor<input type="checkbox" id="showCursor"
+          /></label>
+          <div id="cursorOptions">
+            <label class="row" for="cuaTheme"
+              >Cursor theme<select id="cuaTheme">
+                <option value="sunset">OpenDive · Sunset</option>
+                <option value="default">Cua · Original</option>
+              </select></label
+            >
+            <label class="row" for="slow"
+              >Slower agent cursor<input type="checkbox" id="slow"
+            /></label>
+            <p>
+              Lengthen Cua’s cursor animation from 180 to 540 ms. This only
+              changes the visual indicator.
+            </p>
+          </div>
+          <label class="row" for="pointerMode">
+            Pointer tolerance
+            <select id="pointerMode" aria-describedby="pointerHint">
+              <option value="adaptive">Adaptive · Follow target</option>
+              <option value="sensitive">Sensitive · 5 px</option>
+              <option value="standard">Standard · 10 px</option>
+              <option value="controller">Controller · 16 px</option>
+            </select>
+          </label>
+          <p id="pointerHint">
+            Adaptive lets you move the mouse. If you type or hold a button,
+            OpenDive waits before acting and checks the screen again. Desktop
+            actions can move your pointer. Press Esc to stop.
+          </p>
+          <div class="permission">
+            <div>
+              <strong id="appVersion">OpenDive</strong>
+              <p id="updateStatus" aria-live="polite">Updates from GitHub</p>
+            </div>
+            <button type="button" id="checkUpdates">Check for Updates</button>
+          </div>
+          <label class="row" id="updateRow"
+            >Check GitHub daily for updates<input
+              type="checkbox"
+              id="automaticUpdates"
+          /></label>
+          <div id="controlOptions">
+            <label class="row" for="shareControls"
+              >Share control names with the model<input
+                type="checkbox"
+                id="shareControls"
+                aria-describedby="controlHint"
+            /></label>
+            <p id="controlHint">
+              OpenDive checks targets locally. This also sends active window
+              labels, positions and editable focus with screen requests. Labels
+              may include private text you can’t see.
+            </p>
+          </div>
+          <label class="row" for="reviewMode"
+            >Action approval
+            <select id="reviewMode" aria-describedby="riskHint reviewHint">
+              <option value="all">Ask for sensitive actions</option>
+              <option value="matters">Ask for consequential actions</option>
+              <option value="clicks">Ask for clicks only</option>
+              <option value="never">Ask for advanced actions</option>
+              <option value="automatic">Never ask</option>
+            </select>
+          </label>
+          <p id="riskHint">
+            Ask for advanced actions keeps the previous Never ask behavior.
+            Select Never ask to also allow native tools, app launches, websites
+            and workflows without review. Tool results may be shared with your
+            model.
+          </p>
+          <p id="reviewHint">
+            “Ask for clicks only” and “Never ask” let the model type, use
+            keyboard shortcuts, record your screen and replace your clipboard
+            without asking. “Never ask” also allows clicks and numbered
+            selections. External MCP clients still need approval.
+          </p>
+          <label class="row" for="voiceApproval"
+            >Voice approval<input
+              type="checkbox"
+              id="voiceApproval"
+              aria-describedby="voiceApprovalHint"
+          /></label>
+          <p id="voiceApprovalHint">
+            Use local Whisper during voice sessions to confirm routine actions.
+            Sensitive requests still need a button or shortcut.
+          </p>
+          <label class="row" for="remember"
+            >Remember my preferences for this provider<input
+              type="checkbox"
+              id="remember"
+          /></label>
+          <div id="memoryField" hidden>
+            <textarea
+              id="memory"
+              maxlength="800"
+              rows="3"
+              placeholder="I prefer short summaries and dates in day/month order."
+            ></textarea>
+            <p>
+              Only this note is saved locally and sent to this provider. Leave
+              out secrets. Turn off and save to erase it.
+            </p>
+          </div>
+          <label for="preferences">Custom instructions</label>
+          <textarea
+            id="preferences"
+            dir="auto"
+            maxlength="3000"
+            placeholder="How should OpenDive work with you?"
+            rows="3"
+          ></textarea>
+          <details>
+            <summary>Local commands & shortcuts</summary>
+            <p>
+              Try “open calculator”, “scroll down”, “press primary+a”, “type
+              Hello”, “label Look here”, “screenshot” or “record 3”. Drag the
+              logo to move the bar. Press Esc twice to stop and hide.
+            </p>
+          </details>
+        </section>
+        <p role="alert" hidden id="setupError"></p>
+        <footer id="settingsActions">
+          <button type="button" id="secondary">Skip for now</button
+          ><button class="primary" id="save">Continue</button>
+        </footer>
+      </form>
+    </main>
+    <script src="i18n.js"></script>
+    <script src="../node_modules/marked/lib/marked.umd.js"></script>
+    <script src="reply.js"></script>
+    <script src="speaker.js"></script>
+    <script src="model-mode.js"></script>
+    <script src="bar.js"></script>
+    <script src="activity.js"></script>
+    <script src="gateway-url.js"></script>
+    <script src="setup.js"></script>
+    <script src="setup-guide.js"></script>
+  </body>
+</html>
