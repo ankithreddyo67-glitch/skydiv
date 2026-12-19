@@ -15,7 +15,7 @@
  *
  */
 
-package topology
+package flow
 
 import (
 	"reflect"
@@ -23,21 +23,21 @@ import (
 )
 
 func TestSlice(t *testing.T) {
-	m := &InterfaceMetric{
-		RxBytes:   100,
-		RxPackets: 100,
-		TxBytes:   100,
-		TxPackets: 100,
+	m := &FlowMetric{
+		ABBytes:   100,
+		ABPackets: 100,
+		BABytes:   100,
+		BAPackets: 100,
 		Last:      100,
 	}
 
 	s1, s2 := m.Split(25)
 
-	expected := &InterfaceMetric{
-		RxBytes:   25,
-		RxPackets: 25,
-		TxBytes:   25,
-		TxPackets: 25,
+	expected := &FlowMetric{
+		ABBytes:   25,
+		ABPackets: 25,
+		BABytes:   25,
+		BAPackets: 25,
 		Start:     0,
 		Last:      25,
 	}
@@ -46,11 +46,11 @@ func TestSlice(t *testing.T) {
 		t.Errorf("Slice 1 error, expected %+v, got %+v", expected, s1)
 	}
 
-	expected = &InterfaceMetric{
-		RxBytes:   75,
-		RxPackets: 75,
-		TxBytes:   75,
-		TxPackets: 75,
+	expected = &FlowMetric{
+		ABBytes:   75,
+		ABPackets: 75,
+		BABytes:   75,
+		BAPackets: 75,
 		Start:     25,
 		Last:      100,
 	}

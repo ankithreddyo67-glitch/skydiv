@@ -15,56 +15,168 @@
  *
  */
 
-package client
+package flow
 
 import (
-	"fmt"
-	"io/ioutil"
-	"net/http"
-	"os"
+	"io"
+	"sync"
+	"time"
+
+	"github.com/google/gopacket"
+	"github.com/google/gopacket/layers"
+	"github.com/google/gopacket/pcapgo"
 
 	"github.com/skydive-project/skydive/graffiti/logging"
-
-	"github.com/spf13/cobra"
+	"github.com/skydive-project/skydive/graffiti/service"
 )
 
-var (
-	pcapTrace string
-)
-
-// PcapCmd skydive pcap root command
-var PcapCmd = &cobra.Command{
-	Use:   "pcap",
-	Short: "Import flows from PCAP file",
-	Long:  "Import flows from PCAP file",
-	PreRun: func(cmd *cobra.Command, args []string) {
-		if pcapTrace == "" {
-			logging.GetLogger().Error("You need to specify a PCAP file")
-			cmd.Usage()
-			os.Exit(1)
-		}
-	},
-	Run: func(cmd *cobra.Command, args []string) {
-		file, err := os.Open(pcapTrace)
-		if err != nil {
-			exitOnError(err)
-		}
-		defer file.Close()
-
-		resp, err := CrudClient.Request("POST", "pcap", file, nil)
-		if err != nil {
-			exitOnError(err)
-		}
-
-		if resp.StatusCode == http.StatusAccepted {
-			fmt.Printf("%s was successfully imported\n", pcapTrace)
-		} else {
-			content, _ := ioutil.ReadAll(resp.Body)
-			exitOnError(fmt.Errorf("Failed to import %s: %s", pcapTrace, string(content)))
-		}
-	},
+// PcapWriter provides helpers on top of gopacket pcap to write pcap files.
+type PcapWriter struct {
+	writer *pcapgo.Writer
 }
 
-func init() {
-	PcapCmd.Flags().StringVarP(&pcapTrace, "trace", "t", "", "PCAP trace file to read")
+// PcapTableFeeder replaies a pcap file
+type PcapTableFeeder struct {
+	sync.WaitGroup
+	state       service.State
+	replay      bool
+	r           io.ReadCloser
+	handleRead  *pcapgo.Reader
+	packetsChan chan *PacketSequence
+	bpfFilter   string
+}
+
+// Start a pcap injector
+func (p *PcapTableFeeder) Start() {
+	if p.state.CompareAndSwap(service.StoppedState, service.RunningState) {
+		p.Add(1)
+		go p.feedFlowTable()
+	}
+}
+
+// Stop a pcap injector
+func (p *PcapTableFeeder) Stop() {
+	if p.state.CompareAndSwap(service.RunningState, service.StoppingState) {
+		p.state.Store(service.StoppingState)
+		p.r.Close()
+		p.Wait()
+		p.state.Store(service.StoppedState)
+	}
+}
+
+func (p *PcapTableFeeder) feedFlowTable() {
+	var (
+		lastTS   time.Time
+		lastSend time.Time
+		pkt      = 1
+	)
+
+	defer p.Done()
+
+	var bpf *BPF
+	if b, err := NewBPF(p.handleRead.LinkType(), MaxCaptureLength, p.bpfFilter); err == nil {
+		bpf = b
+	} else {
+		logging.GetLogger().Error(err.Error())
+	}
+
+	p.state.Store(service.RunningState)
+	for p.state.Load() == service.RunningState {
+		logging.GetLogger().Debugf("Reading one pcap packet")
+		data, ci, err := p.handleRead.ReadPacketData()
+		if err != nil {
+			if p.state.Load() == service.RunningState && err != io.EOF {
+				logging.GetLogger().Warningf("Failed to read packet: %s\n", err)
+			}
+			p.r.Close()
+			return
+		}
+
+		packet := gopacket.NewPacket(data, p.handleRead.LinkType(), gopacket.DecodeOptions{NoCopy: true})
+		packet.Metadata().CaptureInfo = ci
+		if p.replay {
+			intervalInCapture := ci.Timestamp.Sub(lastTS)
+			elapsedTime := time.Since(lastSend)
+
+			if (intervalInCapture > elapsedTime) && !lastSend.IsZero() {
+				time.Sleep(intervalInCapture - elapsedTime)
+			}
+
+			lastSend = time.Now()
+			lastTS = ci.Timestamp
+
+			packet.Metadata().CaptureInfo.Timestamp = lastSend
+		}
+
+		ps := PacketSeqFromGoPacket(packet, 0, bpf, nil)
+		if ps == nil {
+			logging.GetLogger().Warningf("Failed to parse packet")
+		} else if len(ps.Packets) > 0 {
+			logging.GetLogger().Debugf("Sending %d packets to chan (%d)", len(ps.Packets), pkt)
+			p.packetsChan <- ps
+			logging.GetLogger().Debugf("Sent %d packets to chan (%d)", len(ps.Packets), pkt)
+		}
+		pkt++
+	}
+}
+
+// NewPcapTableFeeder reads a pcap from a file reader and inject it in a flow table
+func NewPcapTableFeeder(r io.ReadCloser, packetsChan chan *PacketSequence, replay bool, bpfFilter string) (*PcapTableFeeder, error) {
+	handle, err := pcapgo.NewReader(r)
+	if err != nil {
+		return nil, err
+	}
+
+	return &PcapTableFeeder{
+		replay:      replay,
+		r:           r,
+		handleRead:  handle,
+		state:       service.StoppedState,
+		packetsChan: packetsChan,
+		bpfFilter:   bpfFilter,
+	}, nil
+}
+
+// WriteRawPacket writes a RawPacket
+func (p *PcapWriter) WriteRawPacket(r *RawPacket) error {
+	ci := gopacket.CaptureInfo{
+		Length:         int(MaxCaptureLength),
+		CaptureLength:  len(r.Data),
+		InterfaceIndex: 1,
+		Timestamp:      time.Unix(0, r.Timestamp*int64(time.Millisecond)),
+	}
+
+	p.writer.WritePacket(ci, r.Data)
+
+	return nil
+}
+
+// WriteRawPackets writes a RawPackets iterating over the RawPackets and using
+// WriteRawPacket for each.
+func (p *PcapWriter) WriteRawPackets(fr []*RawPacket) error {
+
+	for _, r := range fr {
+		if layers.LinkType(r.LinkType) != layers.LinkTypeEthernet {
+			logging.GetLogger().Errorf("Support only Ethernet link type for the moment")
+			continue
+		}
+		if err := p.WriteRawPacket(r); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// NewPcapWriter returns a new PcapWriter based on the given io.Writer.
+// Due to the current limitation of the gopacket pcap implementation only
+// RawPacket with Ethernet link type are supported.
+func NewPcapWriter(w io.Writer) *PcapWriter {
+	writer := pcapgo.NewWriter(w)
+
+	writer.WriteFileHeader(MaxCaptureLength, layers.LinkTypeEthernet)
+
+	return &PcapWriter{
+		writer: writer,
+	}
 }

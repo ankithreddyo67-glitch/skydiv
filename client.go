@@ -15,82 +15,125 @@
  *
  */
 
-package client
+package flow
 
 import (
-	"encoding/json"
-	"fmt"
-	"os"
-
-	"github.com/spf13/cobra"
+	"github.com/golang/protobuf/proto"
 
 	"github.com/skydive-project/skydive/config"
-	gclient "github.com/skydive-project/skydive/graffiti/cmd/client"
-	"github.com/skydive-project/skydive/graffiti/http"
+	"github.com/skydive-project/skydive/graffiti/filters"
 	"github.com/skydive-project/skydive/graffiti/logging"
-	"github.com/skydive-project/skydive/statics"
+	ws "github.com/skydive-project/skydive/graffiti/websocket"
+	"github.com/skydive-project/skydive/topology"
 )
 
-var (
-	host         string
-	analyzerAddr string
-
-	// ClientCmd describes the skydive client root command
-	ClientCmd = gclient.ClientCmd
-	// CrudClient holds the client API CRUD client
-	CrudClient *http.CrudClient
-)
-
-func exitOnError(err error) {
-	logging.GetLogger().Error(err)
-	os.Exit(1)
+// TableClient describes a mechanism to query a flow table
+type TableClient interface {
+	LookupFlows(flowSearchQuery filters.SearchQuery) (*FlowSet, error)
+	LookupFlowsByNodes(hnmap topology.HostNodeTIDMap, flowSearchQuery filters.SearchQuery) (*FlowSet, error)
 }
 
-func printJSON(obj interface{}) {
-	s, err := json.MarshalIndent(obj, "", "  ")
+// WSTableClient implements a flow table client using WebSocket
+type WSTableClient struct {
+	structServer *ws.StructServer
+}
+
+func (f *WSTableClient) lookupFlows(flowset chan *FlowSet, host string, flowSearchQuery filters.SearchQuery) {
+	tq := &TableQuery{Type: "SearchQuery", Query: &flowSearchQuery}
+	msg := ws.NewStructMessage(Namespace, "TableQuery", tq)
+
+	resp, err := f.structServer.Request(host, msg, ws.DefaultRequestTimeout)
 	if err != nil {
-		logging.GetLogger().Error(err)
-		os.Exit(1)
+		logging.GetLogger().Errorf("Unable to send message to agent %s: %s", host, err)
+		flowset <- NewFlowSet()
+		return
 	}
-	fmt.Println(string(s))
-}
 
-// RegisterClientCommands registers the 'client' CLI subcommands
-func RegisterClientCommands(cmd *cobra.Command) {
-	cmd.AddCommand(CaptureCmd)
-	cmd.AddCommand(EdgeRuleCmd)
-	cmd.AddCommand(NodeRuleCmd)
-	cmd.AddCommand(PacketInjectorCmd)
-	cmd.AddCommand(PcapCmd)
-	cmd.AddCommand(StatusCmd)
-}
+	var reply TableReply
+	if resp == nil || proto.Unmarshal(resp.Obj, &reply) != nil {
+		logging.GetLogger().Errorf("Error returned while reading TableReply from: %s", host)
+		flowset <- NewFlowSet()
+	}
 
-func init() {
-	ClientCmd.Short = "Skydive client"
-	ClientCmd.Long = "Skydive client"
-
-	persistentPreRun := ClientCmd.PersistentPreRun
-	ClientCmd.PersistentPreRun = func(cmd *cobra.Command, args []string) {
-		cmd.Root().PersistentPreRun(cmd.Root(), args)
-		if analyzerAddr == "" {
-			analyzerAddr = "127.0.0.1:8082"
+	fs := NewFlowSet()
+	context := MergeContext{
+		Sort:      flowSearchQuery.Sort,
+		SortBy:    flowSearchQuery.SortBy,
+		SortOrder: flowSearchQuery.SortOrder,
+		Dedup:     flowSearchQuery.Dedup,
+		DedupBy:   flowSearchQuery.DedupBy,
+	}
+	for _, b := range reply.FlowSetBytes {
+		var f FlowSet
+		if err := proto.Unmarshal(b, &f); err != nil {
+			logging.GetLogger().Errorf("Error returned while reading TableReply from: %s", host)
+			flowset <- NewFlowSet()
 		}
 
-		gclient.HubAddress = analyzerAddr
-		persistentPreRun(cmd, args)
-		CrudClient = gclient.CrudClient
+		fs.Merge(&f, context)
+	}
+	flowset <- fs
+}
+
+// LookupFlows query flow table based on a filter search query
+func (f *WSTableClient) LookupFlows(flowSearchQuery filters.SearchQuery) (*FlowSet, error) {
+	speakers := f.structServer.GetSpeakersByType(config.AgentService)
+	ch := make(chan *FlowSet, len(speakers))
+
+	for _, c := range speakers {
+		go f.lookupFlows(ch, c.GetRemoteHost(), flowSearchQuery)
 	}
 
-	gclient.AuthenticationOpts.Username = os.Getenv("SKYDIVE_USERNAME")
-	gclient.AuthenticationOpts.Password = os.Getenv("SKYDIVE_PASSWORD")
+	flowset := NewFlowSet()
 
-	ClientCmd.PersistentFlags().StringVarP(&analyzerAddr, "analyzer", "", os.Getenv("SKYDIVE_ANALYZER"), "analyzer address")
+	// for sort order we assume that the SortOrder of a flowSearchQuery comes from
+	// an already validated entry.
+	context := MergeContext{
+		Sort:      flowSearchQuery.Sort,
+		SortBy:    flowSearchQuery.SortBy,
+		SortOrder: flowSearchQuery.SortOrder,
+		Dedup:     flowSearchQuery.Dedup,
+		DedupBy:   flowSearchQuery.DedupBy,
+	}
+	for i := 0; i != len(speakers); i++ {
+		fs := <-ch
+		flowset.Merge(fs, context)
+	}
 
-	config.BindPFlag("tls.ca_cert", ClientCmd.PersistentFlags().Lookup("cacert"))
-	config.BindPFlag("tls.client_cert", ClientCmd.PersistentFlags().Lookup("cert"))
-	config.BindPFlag("tls.client_key", ClientCmd.PersistentFlags().Lookup("key"))
+	return flowset, nil
+}
 
-	gclient.ShellAssets = &statics.Assets
+// LookupFlowsByNodes query flow table based on multiple nodes
+func (f *WSTableClient) LookupFlowsByNodes(hnmap topology.HostNodeTIDMap, flowSearchQuery filters.SearchQuery) (*FlowSet, error) {
+	ch := make(chan *FlowSet, len(hnmap))
 
-	RegisterClientCommands(ClientCmd)
+	// We conserve the original filter to reuse it for each host
+	searchQuery := flowSearchQuery.Filter
+	for host, tids := range hnmap {
+		flowSearchQuery.Filter = filters.NewAndFilter(NewFilterForNodeTIDs(tids), searchQuery)
+		go f.lookupFlows(ch, host, flowSearchQuery)
+	}
+
+	flowset := NewFlowSet()
+
+	// for sort order we assume that the SortOrder of a flowSearchQuery comes from
+	// an already validated entry.
+	context := MergeContext{
+		Sort:      flowSearchQuery.Sort,
+		SortBy:    flowSearchQuery.SortBy,
+		SortOrder: flowSearchQuery.SortOrder,
+		Dedup:     flowSearchQuery.Dedup,
+		DedupBy:   flowSearchQuery.DedupBy,
+	}
+	for i := 0; i != len(hnmap); i++ {
+		fs := <-ch
+		flowset.Merge(fs, context)
+	}
+
+	return flowset, nil
+}
+
+// NewWSTableClient creates a new table client based on websocket
+func NewWSTableClient(w *ws.StructServer) *WSTableClient {
+	return &WSTableClient{structServer: w}
 }
