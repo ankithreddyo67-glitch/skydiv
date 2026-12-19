@@ -1,8 +1,5 @@
-//go:generate go run github.com/skydive-project/skydive/graffiti/gendecoder -output nexthop_gendecoder.go
-//go:generate go run github.com/mailru/easyjson/easyjson $GOFILE
-
 /*
- * Copyright (C) 2019 Red Hat, Inc.
+ * Copyright (C) 2018 Red Hat, Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,91 +15,142 @@
  *
  */
 
-package topology
+package traversal
 
 import (
+	"encoding/json"
 	"errors"
+	"fmt"
 	"net"
 
-	"github.com/skydive-project/skydive/graffiti/graph"
+	"github.com/skydive-project/skydive/graffiti/graph/traversal"
+	"github.com/skydive-project/skydive/topology"
 )
 
-// ErrNoNextHop is returned when no next hop could be determined
-var ErrNoNextHop = errors.New("no next hop")
-
-// NextHop describes a next hop
-// easyjson:json
-// gendecoder
-type NextHop struct {
-	Priority int64  `json:"Priority"`
-	IP       net.IP `json:"IP,omitempty"`
-	MAC      string `json:"MAC,omitempty"`
-	IfIndex  int64  `json:"IfIndex"`
+// NextHopTraversalExtension describes a new extension to enhance the topology
+type NextHopTraversalExtension struct {
+	NextHopToken traversal.Token
 }
 
-// GetNextHop returns the next hop to reach a specified IP
-func GetNextHop(node *graph.Node, ip net.IP) (*NextHop, error) {
-	var neighbors *Neighbors
-	if n, err := node.GetField("Neighbors"); err == nil {
-		neighbors = n.(*Neighbors)
+// NextHopGremlinTraversalStep nexthops step
+type NextHopGremlinTraversalStep struct {
+	context traversal.GremlinTraversalContext
+	ip      net.IP
+}
+
+// NewNextHopTraversalExtension returns a new graph traversal extension
+func NewNextHopTraversalExtension() *NextHopTraversalExtension {
+	return &NextHopTraversalExtension{
+		NextHopToken: traversalNextHopToken,
+	}
+}
+
+// ScanIdent returns an associated graph token
+func (e *NextHopTraversalExtension) ScanIdent(s string) (traversal.Token, bool) {
+	switch s {
+	case "NEXTHOP":
+		return e.NextHopToken, true
+	}
+	return traversal.IDENT, false
+}
+
+// ParseStep parses nexthops step
+func (e *NextHopTraversalExtension) ParseStep(t traversal.Token, p traversal.GremlinTraversalContext) (traversal.GremlinTraversalStep, error) {
+	switch t {
+	case e.NextHopToken:
+	default:
+		return nil, nil
 	}
 
-	tables, err := node.GetField("RoutingTables")
-	if err != nil {
-		return nil, err
+	if len(p.Params) != 1 {
+		return nil, fmt.Errorf("NextHop accepts one parameter : %v", p.Params)
 	}
 
-	// TODO: use policies to select routing tables
-	rts := tables.(*RoutingTables)
-	for _, t := range *rts {
-		var defaultRouteIP net.IP
-		var defaultIfIndex int64
-		var nh *NextHop
+	ipStr, ok := p.Params[0].(string)
+	if !ok {
+		return nil, errors.New("NextHop parameter have to be a string")
+	}
 
-		getNeighbor := func(ip net.IP) string {
-			if neighbors != nil {
-				return neighbors.getMAC(ip)
+	ip := net.ParseIP(ipStr)
+	if ip == nil {
+		return nil, errors.New("NextHop parameter have to be a valid IP address")
+	}
+
+	return &NextHopGremlinTraversalStep{context: p, ip: ip}, nil
+}
+
+// Exec NextHop step
+func (nh *NextHopGremlinTraversalStep) Exec(last traversal.GraphTraversalStep) (traversal.GraphTraversalStep, error) {
+	switch tv := last.(type) {
+	case *traversal.GraphTraversalV:
+		nextHops := make(map[string]*topology.NextHop)
+		tv.GraphTraversal.RLock()
+		for _, node := range tv.GetNodes() {
+			if nextHop, err := topology.GetNextHop(node, nh.ip); err == nil {
+				nextHops[string(node.ID)] = nextHop
 			}
-			return ""
 		}
+		tv.GraphTraversal.RUnlock()
 
-		for _, r := range t.Routes {
-			ipnet := net.IPNet(r.Prefix)
-			if r.Prefix.IsDefaultRoute() {
-				defaultRouteIP = r.NextHops[0].IP
-				defaultIfIndex = r.NextHops[0].IfIndex
-			} else if ipnet.Contains(ip) {
-				for _, currNH := range r.NextHops {
-					nh = &NextHop{IfIndex: currNH.IfIndex}
+		return NewNextHopTraversalStep(tv.GraphTraversal, nextHops), nil
+	}
+	return nil, traversal.ErrExecutionError
+}
 
-					if currNH.IP != nil {
-						nh.IP = currNH.IP
-						nh.MAC = getNeighbor(nh.IP)
+// Reduce nexthop step
+func (nh *NextHopGremlinTraversalStep) Reduce(next traversal.GremlinTraversalStep) (traversal.GremlinTraversalStep, error) {
+	return next, nil
+}
 
-						// dedicated NH so return here
-						return nh, nil
-					}
+// Context NextHop step
+func (nh *NextHopGremlinTraversalStep) Context() *traversal.GremlinTraversalContext {
+	return &nh.context
+}
 
-					// same network but maybe a dedicated route/nexthop, keep checking
-					nh.IP = ip
-					nh.MAC = getNeighbor(nh.IP)
-				}
-			}
-		}
+// NextHopTraversalStep traversal step of nexthop
+type NextHopTraversalStep struct {
+	GraphTraversal *traversal.GraphTraversal
+	nexthops       map[string]*topology.NextHop
+	error          error
+}
 
-		// one route found
-		if nh != nil {
-			return nh, nil
-		}
-
-		// no route found try with the default
-		if defaultRouteIP != nil {
-			nh := &NextHop{IP: defaultRouteIP, IfIndex: defaultIfIndex}
-			nh.MAC = getNeighbor(nh.IP)
-
-			return nh, nil
-		}
+// NewNextHopTraversalStep creates a new traversal nexthop step
+func NewNextHopTraversalStep(gt *traversal.GraphTraversal, value map[string]*topology.NextHop) *NextHopTraversalStep {
+	tv := &NextHopTraversalStep{
+		GraphTraversal: gt,
+		nexthops:       value,
 	}
 
-	return nil, ErrNoNextHop
+	return tv
+}
+
+// NewNextHopTraversalStepFromError creates a new traversal nexthop step
+func NewNextHopTraversalStepFromError(err ...error) *NextHopTraversalStep {
+	tv := &NextHopTraversalStep{}
+
+	if len(err) > 0 {
+		tv.error = err[0]
+	}
+
+	return tv
+}
+
+// Values return the nexthops
+func (t *NextHopTraversalStep) Values() []interface{} {
+	if len(t.nexthops) == 0 {
+		return []interface{}{}
+	}
+	return []interface{}{t.nexthops}
+}
+
+// MarshalJSON serialize in JSON
+func (t *NextHopTraversalStep) MarshalJSON() ([]byte, error) {
+	values := t.Values()
+	t.GraphTraversal.RLock()
+	defer t.GraphTraversal.RUnlock()
+	return json.Marshal(values)
+}
+
+func (t *NextHopTraversalStep) Error() error {
+	return t.error
 }

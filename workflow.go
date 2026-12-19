@@ -1,228 +1,177 @@
-//go:generate sh -c "go run github.com/gomatic/renderizer --name=workflow --resource=workflow --type=Workflow --title=Workflow --article=a swagger_operations.tmpl > workflow_swagger.go"
-//go:generate sh -c "go run github.com/gomatic/renderizer --name=workflow --resource=workflow --type=Workflow --title=Workflow --article=a swagger_definitions.tmpl > workflow_swagger.json"
-
 /*
  * Copyright (C) 2018 Red Hat, Inc.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy ofthe License at
+ * Licensed to the Apache Software Foundation (ASF) under one
+ * or more contributor license agreements.  See the NOTICE file
+ * distributed with this work for additional information
+ * regarding copyright ownership.  The ASF licenses this file
+ * to you under the Apache License, Version 2.0 (the
+ * "License"); you may not use this file except in compliance
+ * with the License.  You may obtain a copy of the License at
  *
- *     http://www.apache.org/licenses/LICENSE-2.0
+ *  http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specificlanguage governing permissions and
- * limitations under the License.
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied.  See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
  *
  */
 
-package server
+package traversal
 
 import (
-	"encoding/json"
 	"fmt"
-	"net/http"
 
-	auth "github.com/abbot/go-http-auth"
-	"github.com/gorilla/mux"
-	yaml "gopkg.in/yaml.v2"
+	"github.com/mitchellh/mapstructure"
 
 	"github.com/skydive-project/skydive/graffiti/api/rest"
-	api "github.com/skydive-project/skydive/graffiti/api/server"
 	"github.com/skydive-project/skydive/graffiti/api/types"
-	shttp "github.com/skydive-project/skydive/graffiti/http"
+	"github.com/skydive-project/skydive/graffiti/graph"
+	"github.com/skydive-project/skydive/graffiti/graph/traversal"
 	"github.com/skydive-project/skydive/graffiti/js"
-	"github.com/skydive-project/skydive/graffiti/logging"
-	"github.com/skydive-project/skydive/graffiti/rbac"
-	"github.com/skydive-project/skydive/statics"
 )
 
-const workflowAssetDir = "statics/workflows"
-
-// WorkflowResourceHandler describes a workflow resource handler
-type WorkflowResourceHandler struct {
+// WorkflowTraversalExtension describes a new extension to enhance the topology
+type WorkflowTraversalExtension struct {
+	WorkflowToken traversal.Token
+	handler       rest.Handler
+	jsre          *js.Runtime
 }
 
-// WorkflowAPIHandler based on BasicAPIHandler
-type WorkflowAPIHandler struct {
-	rest.BasicAPIHandler
-	runtime *js.Runtime
+// WorkflowGremlinTraversalStep workflow step
+type WorkflowGremlinTraversalStep struct {
+	context   traversal.GremlinTraversalContext
+	extension *WorkflowTraversalExtension
+	idOrName  string
 }
 
-// New creates a new workflow resource
-func (w *WorkflowResourceHandler) New() rest.Resource {
-	return &types.Workflow{}
+// NewWorkflowTraversalExtension returns a new graph traversal extension
+func NewWorkflowTraversalExtension(handler rest.Handler, jsre *js.Runtime) *WorkflowTraversalExtension {
+	return &WorkflowTraversalExtension{
+		WorkflowToken: traversalWorkflowToken,
+		handler:       handler,
+		jsre:          jsre,
+	}
 }
 
-// Name return "workflow"
-func (w *WorkflowResourceHandler) Name() string {
-	return "workflow"
+// ScanIdent returns an associated graph token
+func (e *WorkflowTraversalExtension) ScanIdent(s string) (traversal.Token, bool) {
+	switch s {
+	case "WORKFLOW":
+		return e.WorkflowToken, true
+	}
+	return traversal.IDENT, false
 }
 
-// Create tests whether the resource is a duplicate or is unique
-func (w *WorkflowAPIHandler) Create(r rest.Resource, opts *rest.CreateOptions) error {
-	workflow := r.(*types.Workflow)
-
-	for _, resource := range w.Index() {
-		w := resource.(*types.Workflow)
-		if w.Name == workflow.Name {
-			return fmt.Errorf("Duplicate workflow, name=%s", w.Name)
+// ParseStep parse metrics step
+func (e *WorkflowTraversalExtension) ParseStep(t traversal.Token, p traversal.GremlinTraversalContext) (traversal.GremlinTraversalStep, error) {
+	switch t {
+	case e.WorkflowToken:
+		if len(p.Params) < 1 {
+			return nil, fmt.Errorf("Workflow requires at least 1 parameter")
 		}
-	}
 
-	return w.BasicAPIHandler.Create(workflow, opts)
+		idOrName, ok := p.Params[0].(string)
+		if !ok {
+			return nil, fmt.Errorf("Workflow accepts a workflow id or name as first parameter")
+		}
+
+		return &WorkflowGremlinTraversalStep{context: p, extension: e, idOrName: idOrName}, nil
+	}
+	return nil, nil
 }
 
-func (w *WorkflowAPIHandler) loadWorkflowAsset(name string) (*types.Workflow, error) {
-	yml, err := statics.Asset(name)
-	if err != nil {
-		return nil, err
-	}
-
-	var workflow types.Workflow
-	if err := yaml.Unmarshal([]byte(yml), &workflow); err != nil {
-		return nil, err
-	}
-
-	return &workflow, nil
-}
-
-// Get retrieves a workflow based on its id
-func (w *WorkflowAPIHandler) Get(id string) (rest.Resource, bool) {
-	workflows := w.Index()
-	workflow, found := workflows[id]
-	if !found {
-		return nil, false
-	}
-	return workflow.(*types.Workflow), true
-}
-
-// Index returns a map of workflows indexed by id
-func (w *WorkflowAPIHandler) Index() map[string]rest.Resource {
-	resources := w.BasicAPIHandler.Index()
-	assets, err := statics.AssetDir(workflowAssetDir)
-	if err == nil {
-		for _, asset := range assets {
-			workflow, err := w.loadWorkflowAsset(workflowAssetDir + "/" + asset)
-			if err != nil {
-				logging.GetLogger().Errorf("Failed to load worklow asset %s: %s", asset, err)
-				continue
+// Exec Workflow step
+func (s *WorkflowGremlinTraversalStep) Exec(last traversal.GraphTraversalStep) (traversal.GraphTraversalStep, error) {
+	switch last.(type) {
+	case *traversal.GraphTraversal:
+		extension := s.extension
+		resource, found := extension.handler.Get(s.idOrName)
+		if !found {
+			for _, w := range extension.handler.Index() {
+				workflow := w.(*types.Workflow)
+				if workflow.Name == s.idOrName {
+					resource = w
+				}
 			}
-			resources[workflow.GetID()] = workflow
 		}
+		if resource == nil {
+			return nil, fmt.Errorf("Unknown workflow '%s", s.idOrName)
+		}
+
+		workflow := resource.(*types.Workflow)
+		jsre := extension.jsre
+
+		value, err := jsre.ExecFunction(workflow.Source, s.context.Params[1:])
+		if err != nil {
+			return nil, fmt.Errorf("error while executing workflow: %s", err)
+		}
+
+		memory, err := graph.NewMemoryBackend()
+		if err != nil {
+			return nil, err
+		}
+
+		jsre.Set("result", value)
+		jsre.Exec("console.log(typeof(result))")
+		jsre.Exec("console.log(JSON.stringify(result))")
+
+		ng := graph.NewGraph("", memory, "")
+
+		obj := value.Object()
+		nodes, err1 := obj.Get("nodes")
+		edges, err2 := obj.Get("edges")
+
+		if err1 == nil && err2 == nil {
+			nodesObj := nodes.Object()
+
+			for _, key := range nodesObj.Keys() {
+				var n graph.Node
+				node, err := nodes.Object().Get(key)
+				if err == nil {
+					v, err := node.Export()
+					if err != nil {
+						return nil, fmt.Errorf("failed to export node: %s", err)
+					}
+					if mapstructure.WeakDecode(v, &n); err != nil {
+						return nil, fmt.Errorf("failed to decode node: %s", err)
+					}
+					memory.NodeAdded(&n)
+				}
+			}
+
+			edgesObj := edges.Object()
+			for _, key := range edgesObj.Keys() {
+				var e graph.Edge
+				edge, err := edges.Object().Get(key)
+				if err == nil {
+					v, err := edge.Export()
+					if err != nil {
+						return nil, fmt.Errorf("failed to export edge: %s", err)
+					}
+					if mapstructure.WeakDecode(v, &e); err != nil {
+						return nil, fmt.Errorf("failed to decode edge: %s", err)
+					}
+					memory.EdgeAdded(&e)
+				}
+			}
+		}
+
+		return traversal.NewGraphTraversal(ng, false), nil
 	}
-	return resources
+
+	return nil, traversal.ErrExecutionError
 }
 
-func (w *WorkflowAPIHandler) executeWorkflow(resp http.ResponseWriter, r *auth.AuthenticatedRequest) {
-	if !rbac.Enforce(r.Username, "workflow.call", "write") {
-		http.Error(resp, http.StatusText(http.StatusUnauthorized), http.StatusMethodNotAllowed)
-		return
-	}
-
-	decoder := json.NewDecoder(r.Body)
-	var wfCall types.WorkflowCall
-	if err := decoder.Decode(&wfCall); err != nil {
-		http.Error(resp, err.Error(), http.StatusBadRequest)
-		return
-	}
-
-	vars := mux.Vars(&r.Request)
-
-	resource, ok := w.Get(vars["ID"])
-	if !ok {
-		http.Error(resp, fmt.Sprintf("no workflow '%s' was found", vars["ID"]), http.StatusNotFound)
-		return
-	}
-	workflow := resource.(*types.Workflow)
-
-	ottoResult, err := w.runtime.ExecFunction(workflow.Source, wfCall.Params...)
-	if err != nil {
-		http.Error(resp, err.Error(), http.StatusBadRequest)
-		return
-	}
-
-	result, err := ottoResult.Export()
-	if err != nil {
-		http.Error(resp, err.Error(), http.StatusBadRequest)
-		return
-	}
-
-	resp.Header().Set("Content-Type", "application/json; charset=UTF-8")
-	resp.WriteHeader(http.StatusOK)
-	if err := json.NewEncoder(resp).Encode(result); err != nil {
-		panic(err)
-	}
+// Reduce Workflow step
+func (s *WorkflowGremlinTraversalStep) Reduce(next traversal.GremlinTraversalStep) (traversal.GremlinTraversalStep, error) {
+	return next, nil
 }
 
-func (w *WorkflowAPIHandler) registerEndPoints(s *shttp.Server, authBackend shttp.AuthenticationBackend) {
-	// swagger:operation POST /workflow/{id}/call callWorkflow
-	//
-	// Call workflow
-	//
-	// ---
-	// summary: Call workflow
-	//
-	// tags:
-	// - Workflows
-	//
-	// consumes:
-	// - application/json
-	//
-	// produces:
-	// - application/json
-	//
-	// schemes:
-	// - http
-	// - https
-	//
-	// parameters:
-	//   - name: id
-	//     in: path
-	//     required: true
-	//     type: string
-	//
-	//   - name: params
-	//     in: body
-	//     required: true
-	//     schema:
-	//       $ref: '#/definitions/WorkflowCall'
-	//
-	// responses:
-	//   200:
-	//     description: Request accepted
-	//     schema:
-	//       $ref: '#/definitions/AnyValue'
-	//
-	//   400:
-	//     description: Error while executing workflow
-	//   404:
-	//     description: Unknown workflow
-
-	routes := []shttp.Route{
-		{
-			Name:        "WorkflowCall",
-			Method:      "POST",
-			Path:        "/api/workflow/{ID}/call",
-			HandlerFunc: w.executeWorkflow,
-		},
-	}
-
-	s.RegisterRoutes(routes, authBackend)
-}
-
-// RegisterWorkflowAPI registers a new workflow api handler
-func RegisterWorkflowAPI(apiServer *api.Server, authBackend shttp.AuthenticationBackend, runtime *js.Runtime) (*WorkflowAPIHandler, error) {
-	workflowAPIHandler := &WorkflowAPIHandler{
-		BasicAPIHandler: rest.BasicAPIHandler{
-			ResourceHandler: &WorkflowResourceHandler{},
-			EtcdClient:      apiServer.EtcdClient,
-		},
-		runtime: runtime,
-	}
-	apiServer.RegisterAPIHandler(workflowAPIHandler, authBackend)
-	workflowAPIHandler.registerEndPoints(apiServer.HTTPServer, authBackend)
-	return workflowAPIHandler, nil
+// Context Workflow step
+func (s *WorkflowGremlinTraversalStep) Context() *traversal.GremlinTraversalContext {
+	return &s.context
 }

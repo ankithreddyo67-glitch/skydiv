@@ -15,110 +15,110 @@
  *
  */
 
-package server
+package traversal
 
 import (
 	"errors"
-	"fmt"
-	"io"
+	"strings"
 
-	"github.com/skydive-project/skydive/flow"
-	api "github.com/skydive-project/skydive/graffiti/api/server"
+	"github.com/skydive-project/skydive/common"
+	"github.com/skydive-project/skydive/graffiti/filters"
 	"github.com/skydive-project/skydive/graffiti/graph"
 	"github.com/skydive-project/skydive/graffiti/graph/traversal"
-	ge "github.com/skydive-project/skydive/gremlin/traversal"
+	"github.com/skydive-project/skydive/topology/probes/socketinfo"
 )
 
-func shortID(s graph.Identifier) graph.Identifier {
-	if len(s) > 8 {
-		return s[:8]
+// InterfaceMetrics returns a Metrics step from interface metric metadata
+func InterfaceMetrics(ctx traversal.StepContext, tv *traversal.GraphTraversalV, key string) *MetricsTraversalStep {
+	if tv.Error() != nil {
+		return NewMetricsTraversalStepFromError(tv.Error())
 	}
-	return s
-}
 
-func graphToDot(w io.Writer, g *graph.Graph) {
-	g.RLock()
-	defer g.RUnlock()
+	startField := key + ".Start"
+	tv = tv.Dedup(ctx, "@ID", startField).Sort(ctx, filters.SortOrder_Ascending, startField)
 
-	w.Write([]byte("digraph g {\n"))
+	if tv.Error() != nil {
+		return NewMetricsTraversalStepFromError(tv.Error())
+	}
 
-	nodeMap := make(map[graph.Identifier]*graph.Node)
-	for _, n := range g.GetNodes(nil) {
-		nodeMap[n.ID] = n
-		name, _ := n.GetFieldString("Name")
-		title := fmt.Sprintf("%s-%s", name, shortID(n.ID))
-		label := title
-		for k, v := range n.Metadata {
-			switch k {
-			case "Type", "IfIndex", "State", "TID", "IPV4", "IPV6":
-				label += fmt.Sprintf("\\n%s = %v", k, v)
-			}
+	tv.GraphTraversal.RLock()
+	defer tv.GraphTraversal.RUnlock()
+
+	metrics := make(map[string][]common.Metric)
+	it := ctx.PaginationRange.Iterator()
+	gslice := tv.GraphTraversal.Graph.GetContext().TimeSlice
+
+nodeloop:
+	for _, n := range tv.GetNodes() {
+		if it.Done() {
+			break nodeloop
 		}
-		w.Write([]byte(fmt.Sprintf("\"%s\" [label=\"%s\"]\n", title, label)))
-	}
 
-	for _, e := range g.GetEdges(nil) {
-		parent := nodeMap[e.Parent]
-		child := nodeMap[e.Child]
-		if parent == nil || child == nil {
+		m, _ := n.GetField(key)
+		if m == nil {
 			continue
 		}
 
-		childName, _ := child.GetFieldString("Name")
-		parentName, _ := parent.GetFieldString("Name")
-		relationType, _ := e.GetFieldString("RelationType")
-		linkLabel, linkType, direction := "", "->", "forward"
-		switch relationType {
-		case "":
-		case "layer2":
-			direction = "both"
-			fallthrough
-		default:
-			linkLabel = fmt.Sprintf(" [label=%s,dir=%s]\n", relationType, direction)
+		lastmetric, ok := m.(common.Metric)
+		if !ok {
+			return NewMetricsTraversalStepFromError(errors.New("wrong interface metric type"))
 		}
-		link := fmt.Sprintf("\"%s-%s\" %s \"%s-%s\"%s", parentName, shortID(parent.ID), linkType, childName, shortID(child.ID), linkLabel)
-		w.Write([]byte(link))
+
+		if gslice == nil || (lastmetric.GetStart() > gslice.Start && lastmetric.GetLast() < gslice.Last) && it.Next() {
+			metrics[string(n.ID)] = append(metrics[string(n.ID)], lastmetric)
+		}
 	}
 
-	w.Write([]byte("}"))
+	return NewMetricsTraversalStep(tv.GraphTraversal, metrics)
 }
 
-// dotMarshaller outputs a GraversalStep as dot
-func dotMarshaller(step traversal.GraphTraversalStep, w io.Writer) error {
-	if graphTraversal, ok := step.(*traversal.GraphTraversal); ok {
-		graphToDot(w, graphTraversal.Graph)
-		return nil
-	}
-	return errors.New("Only graph can be outputted as dot")
-}
-
-// pcapMarshaller outputs a RawPacketsTraversalStep as pcap trace
-func pcapMarshaller(res traversal.GraphTraversalStep, w io.Writer) error {
-	rawPacketsTraversal, ok := res.(*ge.RawPacketsTraversalStep)
-	if !ok {
-		return errors.New("Only RawPackets step result can be outputted as pcap")
+// Sockets returns a sockets step from host/namespace sockets
+func Sockets(ctx traversal.StepContext, tv *traversal.GraphTraversalV) *SocketsTraversalStep {
+	if tv.Error() != nil {
+		return &SocketsTraversalStep{error: tv.Error()}
 	}
 
-	values := rawPacketsTraversal.Values()
-	if len(values) == 0 {
-		return nil
-	}
+	it := ctx.PaginationRange.Iterator()
 
-	pw := flow.NewPcapWriter(w)
-	for _, pf := range values {
-		m := pf.(map[string][]*flow.RawPacket)
-		for _, fr := range m {
-			if err := pw.WriteRawPackets(fr); err != nil {
-				return err
+	tv.GraphTraversal.RLock()
+	defer tv.GraphTraversal.RUnlock()
+
+	sockets := make(map[string][]*socketinfo.ConnectionInfo)
+nodeloop:
+	for _, n := range tv.GetNodes() {
+		if it.Done() {
+			break nodeloop
+		}
+
+		m, _ := n.GetField("Sockets")
+		if m == nil {
+			continue
+		}
+
+		id := string(n.ID)
+		if _, found := sockets[id]; !found {
+			sockets[id] = make([]*socketinfo.ConnectionInfo, 0)
+		}
+
+		for _, socket := range getSockets(n) {
+			if it.Done() {
+				break
+			} else if it.Next() {
+				sockets[id] = append(sockets[id], socket)
 			}
 		}
 	}
 
-	return nil
+	return &SocketsTraversalStep{GraphTraversal: tv.GraphTraversal, sockets: sockets}
 }
 
-// TopologyMarshallers hold the dot and pcap marshallers
-var TopologyMarshallers = api.TopologyMarshallers{
-	"text/vnd.graphviz":            dotMarshaller,
-	"application/vnd.tcpdump.pcap": pcapMarshaller,
+// TopologyGremlinQuery run a gremlin query on the graph g without any extension
+func TopologyGremlinQuery(g *graph.Graph, query string) (traversal.GraphTraversalStep, error) {
+	tr := traversal.NewGremlinTraversalParser()
+	ts, err := tr.Parse(strings.NewReader(query))
+	if err != nil {
+		return nil, err
+	}
+
+	return ts.Exec(g, false)
 }
