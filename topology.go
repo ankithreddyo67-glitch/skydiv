@@ -15,177 +15,110 @@
  *
  */
 
-package topology
+package server
 
 import (
+	"errors"
 	"fmt"
-	"time"
+	"io"
 
-	uuid "github.com/satori/go.uuid"
+	"github.com/skydive-project/skydive/flow"
+	api "github.com/skydive-project/skydive/graffiti/api/server"
 	"github.com/skydive-project/skydive/graffiti/graph"
-	"github.com/skydive-project/skydive/graffiti/logging"
-	"github.com/skydive-project/skydive/netns"
+	"github.com/skydive-project/skydive/graffiti/graph/traversal"
+	ge "github.com/skydive-project/skydive/gremlin/traversal"
 )
 
-// ErrNetworkPathNotFound
-const (
-	OwnershipLink = "ownership"
-	Layer2Link    = "layer2"
-)
-
-var (
-	// ErrNoPathToHost is called when no host could be found as the parent of a node
-	ErrNoPathToHost = func(name string) error { return fmt.Errorf("Failed to determine network namespace path for %s", name) }
-)
-
-// OwnershipMetadata returns metadata for an ownership link
-func OwnershipMetadata() graph.Metadata {
-	return graph.Metadata{"RelationType": OwnershipLink}
+func shortID(s graph.Identifier) graph.Identifier {
+	if len(s) > 8 {
+		return s[:8]
+	}
+	return s
 }
 
-// Layer2Metadata returns metadata for a layer2 link
-func Layer2Metadata() graph.Metadata {
-	return graph.Metadata{"RelationType": Layer2Link}
-}
+func graphToDot(w io.Writer, g *graph.Graph) {
+	g.RLock()
+	defer g.RUnlock()
 
-// NamespaceFromNode returns the namespace name and the path of a node in the graph
-func NamespaceFromNode(g *graph.Graph, n *graph.Node) (string, string, error) {
-	name, _ := n.GetFieldString("Name")
-	if name == "" {
-		return "", "", fmt.Errorf("No Name for node %v", n)
-	}
+	w.Write([]byte("digraph g {\n"))
 
-	nodes := g.LookupShortestPath(n, graph.Metadata{"Type": "host"}, OwnershipMetadata())
-	if len(nodes) == 0 {
-		return "", "", ErrNoPathToHost(name)
-	}
-
-	for _, node := range nodes {
-		tp, _ := node.GetFieldString("Type")
-		if tp == "" {
-			return "", "", fmt.Errorf("No Type for node %v", n)
-		}
-
-		if tp == "netns" {
-			name, _ := node.GetFieldString("Name")
-			if name == "" {
-				return "", "", fmt.Errorf("No Name for node %v", node)
+	nodeMap := make(map[graph.Identifier]*graph.Node)
+	for _, n := range g.GetNodes(nil) {
+		nodeMap[n.ID] = n
+		name, _ := n.GetFieldString("Name")
+		title := fmt.Sprintf("%s-%s", name, shortID(n.ID))
+		label := title
+		for k, v := range n.Metadata {
+			switch k {
+			case "Type", "IfIndex", "State", "TID", "IPV4", "IPV6":
+				label += fmt.Sprintf("\\n%s = %v", k, v)
 			}
-
-			path, _ := node.GetFieldString("Path")
-			if path == "" {
-				return "", "", fmt.Errorf("No Path for node %v", node)
-			}
-
-			return name, path, nil
 		}
+		w.Write([]byte(fmt.Sprintf("\"%s\" [label=\"%s\"]\n", title, label)))
 	}
 
-	return "", "", nil
-}
-
-// NewNetNSContextByNode creates a new network namespace context based on the node
-func NewNetNSContextByNode(g *graph.Graph, n *graph.Node) (*netns.Context, error) {
-	name, path, err := NamespaceFromNode(g, n)
-	if err != nil || name == "" || path == "" {
-		return nil, err
-	}
-
-	logging.GetLogger().Debugf("Switching to namespace %s (path: %s)", name, path)
-	return netns.NewContext(path)
-}
-
-// HostNodeTIDMap a map that store the value node TID and the key node host
-type HostNodeTIDMap map[string][]string
-
-// BuildHostNodeTIDMap creates a new node and host (key) map
-func BuildHostNodeTIDMap(nodes []*graph.Node) HostNodeTIDMap {
-	hnmap := make(HostNodeTIDMap)
-	for _, node := range nodes {
-		if tid, _ := node.GetFieldString("TID"); tid != "" {
-			hnmap[node.Host] = append(hnmap[node.Host], tid)
+	for _, e := range g.GetEdges(nil) {
+		parent := nodeMap[e.Parent]
+		child := nodeMap[e.Child]
+		if parent == nil || child == nil {
+			continue
 		}
+
+		childName, _ := child.GetFieldString("Name")
+		parentName, _ := parent.GetFieldString("Name")
+		relationType, _ := e.GetFieldString("RelationType")
+		linkLabel, linkType, direction := "", "->", "forward"
+		switch relationType {
+		case "":
+		case "layer2":
+			direction = "both"
+			fallthrough
+		default:
+			linkLabel = fmt.Sprintf(" [label=%s,dir=%s]\n", relationType, direction)
+		}
+		link := fmt.Sprintf("\"%s-%s\" %s \"%s-%s\"%s", parentName, shortID(parent.ID), linkType, childName, shortID(child.ID), linkLabel)
+		w.Write([]byte(link))
 	}
-	return hnmap
+
+	w.Write([]byte("}"))
 }
 
-// HaveOwnershipLink returns true if parent and child have an ownership link
-func HaveOwnershipLink(g *graph.Graph, parent *graph.Node, child *graph.Node) bool {
-	return HaveLink(g, parent, child, OwnershipLink)
+// dotMarshaller outputs a GraversalStep as dot
+func dotMarshaller(step traversal.GraphTraversalStep, w io.Writer) error {
+	if graphTraversal, ok := step.(*traversal.GraphTraversal); ok {
+		graphToDot(w, graphTraversal.Graph)
+		return nil
+	}
+	return errors.New("Only graph can be outputted as dot")
 }
 
-// IsOwnershipLinked checks whether the node has an OwnershipLink
-func IsOwnershipLinked(g *graph.Graph, node *graph.Node) bool {
-	edges := g.GetNodeEdges(node, OwnershipMetadata())
-	return len(edges) != 0
-}
+// pcapMarshaller outputs a RawPacketsTraversalStep as pcap trace
+func pcapMarshaller(res traversal.GraphTraversalStep, w io.Writer) error {
+	rawPacketsTraversal, ok := res.(*ge.RawPacketsTraversalStep)
+	if !ok {
+		return errors.New("Only RawPackets step result can be outputted as pcap")
+	}
 
-// GetOwnershipLink get ownership Link between the parent and the child node or nil
-func GetOwnershipLink(g *graph.Graph, parent *graph.Node, child *graph.Node) *graph.Edge {
-	return g.GetFirstLink(parent, child, OwnershipMetadata())
-}
+	values := rawPacketsTraversal.Values()
+	if len(values) == 0 {
+		return nil
+	}
 
-// AddOwnershipLink Link between the parent and the child node, the child can have only one parent, previous will be overwritten
-func AddOwnershipLink(g *graph.Graph, parent *graph.Node, child *graph.Node, metadata graph.Metadata) (*graph.Edge, error) {
-	// a child node can only have one parent of type ownership, so delete the previous link
-	for _, e := range g.GetNodeEdges(child, OwnershipMetadata()) {
-		if e.Child == child.ID {
-			logging.GetLogger().Debugf("Delete previous ownership link: %v", e)
-			if err := g.DelEdge(e); err != nil {
-				return nil, err
+	pw := flow.NewPcapWriter(w)
+	for _, pf := range values {
+		m := pf.(map[string][]*flow.RawPacket)
+		for _, fr := range m {
+			if err := pw.WriteRawPackets(fr); err != nil {
+				return err
 			}
 		}
 	}
 
-	return AddLink(g, parent, child, OwnershipLink, metadata)
+	return nil
 }
 
-// HaveLink returns true if parent and child are linked
-func HaveLink(g *graph.Graph, node1 *graph.Node, node2 *graph.Node, relationType string) bool {
-	return g.AreLinked(node1, node2, graph.Metadata{"RelationType": relationType})
-}
-
-// NewLink creates a link between a parent and a child node with the specified relation type and metadata
-func NewLink(g *graph.Graph, node1 *graph.Node, node2 *graph.Node, relationType string, metadata graph.Metadata) (*graph.Edge, error) {
-	m := graph.Metadata{"RelationType": relationType}
-	for k, v := range metadata {
-		m[k] = v
-	}
-
-	id := uuid.NewV5(uuid.NamespaceOID, string(node1.ID+node2.ID+graph.Identifier(relationType)))
-	edge := g.CreateEdge(graph.Identifier(id.String()), node1, node2, m, graph.Time(time.Now()))
-	if edge == nil {
-		return nil, fmt.Errorf("Failed to create edge with id %s", id.String())
-	}
-	return edge, nil
-}
-
-// AddLink links the parent and the child node with the specified relation type and metadata
-func AddLink(g *graph.Graph, node1 *graph.Node, node2 *graph.Node, relationType string, metadata graph.Metadata) (*graph.Edge, error) {
-	edge, err := NewLink(g, node1, node2, relationType, metadata)
-	if err != nil {
-		return nil, err
-	}
-	return edge, g.AddEdge(edge)
-}
-
-// HaveLayer2Link returns true if parent and child have the same layer 2
-func HaveLayer2Link(g *graph.Graph, node1 *graph.Node, node2 *graph.Node) bool {
-	return HaveLink(g, node1, node2, Layer2Link)
-}
-
-// AddLayer2Link links the parent and the child node
-func AddLayer2Link(g *graph.Graph, node1 *graph.Node, node2 *graph.Node, metadata graph.Metadata) (*graph.Edge, error) {
-	return AddLink(g, node1, node2, Layer2Link, metadata)
-}
-
-// IsInterfaceUp returns whether an interface has the flag UP set
-func IsInterfaceUp(node *graph.Node) bool {
-	linkFlags, _ := node.GetFieldStringList("LinkFlags")
-	for _, flag := range linkFlags {
-		if flag == "UP" {
-			return true
-		}
-	}
-	return false
+// TopologyMarshallers hold the dot and pcap marshallers
+var TopologyMarshallers = api.TopologyMarshallers{
+	"text/vnd.graphviz":            dotMarshaller,
+	"application/vnd.tcpdump.pcap": pcapMarshaller,
 }

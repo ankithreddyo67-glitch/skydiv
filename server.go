@@ -1,5 +1,7 @@
+//go:generate go run github.com/mailru/easyjson/easyjson $GOFILE
+
 /*
- * Copyright (C) 2018 Red Hat, Inc.
+ * Copyright (C) 2015 Red Hat, Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,205 +17,408 @@
  *
  */
 
-package ui
+package analyzer
 
 import (
-	"html/template"
-	"io/ioutil"
-	"mime"
+	"crypto/tls"
+	"fmt"
 	"net/http"
-	"os"
-	"path/filepath"
-	"strings"
-	"sync"
+	"time"
 
-	auth "github.com/abbot/go-http-auth"
+	"github.com/pkg/errors"
+	yaml "gopkg.in/yaml.v2"
 
+	"github.com/skydive-project/dede/dede"
+	api "github.com/skydive-project/skydive/api/server"
+	"github.com/skydive-project/skydive/api/types"
+	"github.com/skydive-project/skydive/config"
+	"github.com/skydive-project/skydive/flow"
+	ondemand "github.com/skydive-project/skydive/flow/ondemand/client"
+	"github.com/skydive-project/skydive/flow/server"
+	"github.com/skydive-project/skydive/flow/storage"
+	"github.com/skydive-project/skydive/graffiti/api/rest"
+	gapi "github.com/skydive-project/skydive/graffiti/api/server"
+	gtypes "github.com/skydive-project/skydive/graffiti/api/types"
+	etcdclient "github.com/skydive-project/skydive/graffiti/etcd/client"
+	etcdserver "github.com/skydive-project/skydive/graffiti/etcd/server"
+	"github.com/skydive-project/skydive/graffiti/graph"
 	shttp "github.com/skydive-project/skydive/graffiti/http"
+	"github.com/skydive-project/skydive/graffiti/hub"
 	"github.com/skydive-project/skydive/graffiti/logging"
-	"github.com/skydive-project/skydive/graffiti/rbac"
+	"github.com/skydive-project/skydive/graffiti/ondemand/client"
+	ws "github.com/skydive-project/skydive/graffiti/websocket"
+	ge "github.com/skydive-project/skydive/gremlin/traversal"
+	"github.com/skydive-project/skydive/packetinjector"
+	"github.com/skydive-project/skydive/probe"
+	"github.com/skydive-project/skydive/sflow"
 	"github.com/skydive-project/skydive/statics"
+	"github.com/skydive-project/skydive/topology"
+	usertopology "github.com/skydive-project/skydive/topology/enhancers"
+	"github.com/skydive-project/skydive/topology/probes/blockdev"
+	"github.com/skydive-project/skydive/ui"
+	"github.com/skydive-project/skydive/validator"
+	"github.com/skydive-project/skydive/version"
 )
 
-// ExtraAssetPrefix is used for extra assets
-const ExtraAssetPrefix = "/extra-statics"
+const workflowAssetDir = "statics/workflows"
 
-// ExtraAsset describes an extra asset to by exported by the server
-type ExtraAsset struct {
-	Filename string
-	Ext      string
-	Content  []byte
+// Status analyzer object
+//
+// # Status describes the status of an analyzer
+//
+// swagger:model AnalyzerStatus
+// easyjson:json
+type Status struct {
+	Agents      map[string]ws.ConnStatus
+	Peers       hub.PeersStatus
+	Publishers  map[string]ws.ConnStatus
+	Subscribers map[string]ws.ConnStatus
+	Alerts      hub.ElectionStatus
+	Captures    hub.ElectionStatus
+	Probes      map[string]interface{}
 }
 
-// Server describes the HTTP server for the Skydive UI
-// Extra assets to be served by the server can be specified
-// Global var is a map of variables that will be used
-// when processing Golang templates for the page
+// Server describes an Analyzer servers mechanism like http, websocket, topology, ondemand probes, ...
 type Server struct {
-	sync.RWMutex
-	httpServer  *shttp.Server
-	extraAssets map[string]ExtraAsset
-	globalVars  map[string]interface{}
+	uiServer        *ui.Server
+	hub             *hub.Hub
+	onDemandClient  *client.OnDemandClient
+	piClient        *client.OnDemandClient
+	topologyManager *usertopology.TopologyManager
+	flowServer      *server.FlowServer
+	probeBundle     *probe.Bundle
+	graphStorage    graph.PersistentBackend
+	flowStorage     storage.Storage
+	etcdClient      *etcdclient.Client
 }
 
-// AddGlobalVar adds a global variable with the provided name and value
-func (s *Server) AddGlobalVar(key string, v interface{}) {
-	s.Lock()
-	s.globalVars[key] = v
-	s.Unlock()
+// GetStatus returns the status of an analyzer
+func (s *Server) GetStatus() interface{} {
+	hubStatus := s.hub.GetStatus().(*hub.Status)
+
+	return &Status{
+		Agents:      hubStatus.Pods,
+		Peers:       hubStatus.Peers,
+		Publishers:  hubStatus.Publishers,
+		Subscribers: hubStatus.Subscribers,
+		Alerts:      hubStatus.Alerts,
+		Captures:    hub.ElectionStatus{IsMaster: s.onDemandClient.IsMaster()},
+		Probes:      s.probeBundle.GetStatus(),
+	}
 }
 
-func (s *Server) loadExtraAssets(folder, prefix string) {
-	files := []string{}
+// createStartupCapture creates capture based on preconfigured selected SubGraph
+func (s *Server) createStartupCapture() error {
+	apiHandler := s.hub.APIServer().GetHandler("capture").(*api.CaptureAPIHandler)
 
-	err := filepath.Walk(folder, func(path string, info os.FileInfo, err error) error {
-		if err != nil {
-			return err
-		}
-
-		if info.IsDir() {
-			return nil
-		}
-
-		files = append(files, strings.TrimPrefix(path, folder))
+	gremlin := config.GetString("analyzer.startup.capture_gremlin")
+	if gremlin == "" {
 		return nil
-	})
+	}
 
+	bpf := config.GetString("analyzer.startup.capture_bpf")
+	captureType := config.GetString("analyzer.startup.capture_type")
+	logging.GetLogger().Infof("Invoke capturing of type '%s' from startup with gremlin: %s and BPF: %s", captureType, gremlin, bpf)
+	capture := types.NewCapture(gremlin, bpf)
+	capture.Type = captureType
+	if err := apiHandler.Create(capture, nil); err != nil && !errors.Is(err, rest.ErrDuplicatedResource) {
+		return err
+	}
+	return nil
+}
+
+func (s *Server) loadStaticWorkflows() error {
+	assets, err := statics.AssetDir(workflowAssetDir)
+	if err == nil {
+		for _, asset := range assets {
+			yml, err := statics.Asset(workflowAssetDir + "/" + asset)
+			if err != nil {
+				return err
+			}
+
+			var workflow gtypes.Workflow
+			if err := yaml.Unmarshal([]byte(yml), &workflow); err != nil {
+				return errors.Wrapf(err, "failed to load workflow %s", asset)
+			}
+
+			gapi.StaticWorkflows = append(gapi.StaticWorkflows, &workflow)
+		}
+	}
+
+	return nil
+}
+
+// Start the analyzer server
+func (s *Server) Start() error {
+	if err := s.hub.Start(); err != nil {
+		return err
+	}
+
+	s.etcdClient.Start()
+
+	if s.flowStorage != nil {
+		s.flowStorage.Start()
+	}
+
+	if err := s.probeBundle.Start(); err != nil {
+		return err
+	}
+
+	s.onDemandClient.Start()
+	s.piClient.Start()
+	s.topologyManager.Start()
+	s.flowServer.Start()
+
+	if err := s.createStartupCapture(); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+// Stop the analyzer server
+func (s *Server) Stop() {
+	s.hub.Stop()
+	s.flowServer.Stop()
+	s.probeBundle.Stop()
+	s.onDemandClient.Stop()
+	s.piClient.Stop()
+	s.topologyManager.Stop()
+	s.etcdClient.Stop()
+
+	if s.flowStorage != nil {
+		s.flowStorage.Stop()
+	}
+
+	if tr, ok := http.DefaultTransport.(interface {
+		CloseIdleConnections()
+	}); ok {
+		tr.CloseIdleConnections()
+	}
+}
+
+// NewServerFromConfig creates a new empty server
+func NewServerFromConfig() (*Server, error) {
+	host := config.GetString("host_id")
+
+	etcdClientOpts := etcdclient.Opts{
+		Servers: config.GetEtcdServerAddrs(),
+		Timeout: time.Duration(config.GetInt("etcd.client_timeout")) * time.Second,
+	}
+
+	etcdClient, err := etcdclient.NewClient(host, etcdClientOpts)
 	if err != nil {
-		logging.GetLogger().Errorf("Unable to load extra assets from %s: %s", folder, err)
-		return
+		return nil, err
 	}
 
-	for _, file := range files {
-		path := filepath.Join(folder, file)
+	if err := config.InitRBAC(etcdClient.KeysAPI); err != nil {
+		return nil, err
+	}
 
-		data, err := ioutil.ReadFile(path)
+	var tlsConfig *tls.Config
+	if config.IsTLSEnabled() {
+		tlsConfig, err = config.GetTLSServerConfig(true)
 		if err != nil {
-			logging.GetLogger().Errorf("Unable to load extra asset %s: %s", path, err)
-			return
-		}
-
-		ext := filepath.Ext(path)
-
-		key := strings.TrimPrefix(filepath.Join(prefix, file), "/")
-		logging.GetLogger().Debugf("Added extra static assert: %s", key)
-		s.extraAssets[key] = ExtraAsset{
-			Filename: filepath.Join(prefix, file),
-			Ext:      ext,
-			Content:  data,
+			return nil, err
 		}
 	}
-}
 
-func (s *Server) readStatics(upath string) (content []byte, err error) {
-	if asset, ok := s.extraAssets[upath]; ok {
-		logging.GetLogger().Debugf("Fetch disk asset: %s", upath)
-		content = asset.Content
-	} else if content, err = statics.Asset(upath); err != nil {
-		logging.GetLogger().Debugf("Fetch embedded asset: %s", upath)
+	graphStorage, err := newGraphBackendFromConfig(etcdClient)
+	if err != nil {
+		return nil, err
 	}
-	return
-}
 
-func (s *Server) serveStatics() func(w http.ResponseWriter, r *http.Request) {
-	return func(w http.ResponseWriter, r *http.Request) {
-		upath := "statics" + r.URL.Path
+	cached, err := graph.NewCachedBackend(graphStorage, etcdClient, host, config.AnalyzerService)
+	if err != nil {
+		return nil, err
+	}
 
-		content, err := s.readStatics(upath)
+	origin := graph.Origin(host, config.AnalyzerService)
+	g := graph.NewGraph(host, cached, origin)
+
+	clusterAuthBackendName := config.GetString("analyzer.auth.cluster.backend")
+	clusterAuthBackend, err := config.NewAuthenticationBackendByName(clusterAuthBackendName)
+	if err != nil {
+		return nil, err
+	}
+	// force admin user for the cluster backend to ensure that all the user connection through
+	// "cluster" endpoints will be admin
+	clusterAuthBackend.SetDefaultUserRole("admin")
+
+	apiAuthBackendName := config.GetString("analyzer.auth.api.backend")
+	apiAuthBackend, err := config.NewAuthenticationBackendByName(apiAuthBackendName)
+	if err != nil {
+		return nil, err
+	}
+
+	replicationPeers, err := config.GetAnalyzerServiceAddresses()
+	if err != nil {
+		return nil, fmt.Errorf("unable to get the analyzers list: %s", err)
+	}
+
+	wsClientOpts, err := config.NewWSClientOpts(ClusterAuthenticationOpts())
+	if err != nil {
+		return nil, err
+	}
+
+	clusterPeers := make(map[string]*hub.PeeringOpts)
+	peeredClusters := config.GetStringMapString("analyzer.peers")
+	for clusterName := range peeredClusters {
+		peerConfig := "analyzer.peers." + clusterName
+		endpoints, err := config.GetServiceAddresses(peerConfig + ".endpoints")
 		if err != nil {
-			logging.GetLogger().Errorf("Unable to find the asset %s", upath)
-			w.WriteHeader(http.StatusNotFound)
-			return
+			return nil, fmt.Errorf("unable to get peers endpoints for cluster '%s': %w", clusterName, err)
+		}
+		peeringOpts := &hub.PeeringOpts{
+			Endpoints:          endpoints,
+			PublisherFilter:    config.GetString(peerConfig + ".publish_filter"),
+			SubscriptionFilter: config.GetString(peerConfig + ".subscribe_filter"),
 		}
 
-		ext := filepath.Ext(upath)
-		ct := mime.TypeByExtension(ext)
+		if wsClientOpts, err := config.NewWSClientOpts(
+			&shttp.AuthenticationOpts{
+				Username: config.GetString(peerConfig + ".username"),
+				Password: config.GetString(peerConfig + ".password"),
+			},
+		); err == nil {
+			peeringOpts.WebsocketClientOpts = *wsClientOpts
+		}
 
-		shttp.SetTLSHeader(w, r)
-		w.Header().Set("Content-Type", ct+"; charset=UTF-8")
-		w.WriteHeader(http.StatusOK)
-		w.Write(content)
+		clusterPeers[clusterName] = peeringOpts
+
 	}
-}
 
-// ServeIndex servers the index page
-func (s *Server) ServeIndex(index string, baseURL string) func(w http.ResponseWriter, r *auth.AuthenticatedRequest) {
-	return func(w http.ResponseWriter, r *auth.AuthenticatedRequest) {
-		username := r.Username
-		if username == "" {
-			username = "admin"
-		}
-
-		permissions, err := rbac.GetPermissionsForUser(username)
-		if err != nil {
-			logging.GetLogger().Errorf("Unable to execute index template: %s", err)
-			return
-		}
-
-		html, err := s.readStatics(index)
-		if err != nil {
-			logging.GetLogger().Error("Unable to find the asset index.html")
-			w.WriteHeader(http.StatusNotFound)
-			return
-		}
-
-		s.RLock()
-		defer s.RUnlock()
-
-		data := struct {
-			ExtraAssets map[string]ExtraAsset
-			GlobalVars  interface{}
-			Permissions []rbac.Permission
-			BaseURL     string
-		}{
-			ExtraAssets: s.extraAssets,
-			GlobalVars:  s.globalVars,
-			Permissions: permissions,
-			BaseURL:     baseURL,
-		}
-
-		shttp.SetTLSHeader(w, &r.Request)
-		w.Header().Set("Content-Type", "text/html; charset=UTF-8")
-		w.WriteHeader(http.StatusOK)
-
-		tmpl := template.Must(template.New("index").Delims("<<", ">>").Parse(string(html)))
-		if err := tmpl.Execute(w, data); err != nil {
-			logging.GetLogger().Criticalf("Unable to execute index template: %s", err)
-		}
+	probeBundle, err := NewTopologyProbeBundleFromConfig(g)
+	if err != nil {
+		return nil, err
 	}
-}
 
-// NewServer returns a new Web server that serves the Skydive UI
-func NewServer(server *shttp.Server, assetsFolder string) *Server {
-	router := server.Router
 	s := &Server{
-		extraAssets: make(map[string]ExtraAsset),
-		globalVars:  make(map[string]interface{}),
-		httpServer:  server,
+		probeBundle:  probeBundle,
+		etcdClient:   etcdClient,
+		graphStorage: graphStorage,
 	}
 
-	if assetsFolder != "" {
-		s.loadExtraAssets(assetsFolder, ExtraAssetPrefix)
+	opts := hub.Opts{
+		WebsocketOpts:       config.NewWSServerOpts(),
+		WebsocketClientOpts: *wsClientOpts,
+		APIAuthBackend:      apiAuthBackend,
+		ClusterAuthBackend:  clusterAuthBackend,
+		APIValidator:        validator.Validator,
+		GraphValidator:      topology.SchemaValidator,
+		StatusReporter:      s,
+		TLSConfig:           tlsConfig,
+		ReplicationPeers:    replicationPeers,
+		ClusterPeers:        clusterPeers,
+		EtcdClient:          etcdClient,
+		TopologyMarshallers: api.TopologyMarshallers,
+		Assets:              &statics.Assets,
+		Version:             version.Version,
+		ClusterName:         config.GetString("analyzer.cluster"),
 	}
 
-	// server index for the following url as the client side will redirect
-	// the user to the correct page
-	routes := []shttp.Route{
-		{Path: "/", Method: "GET", HandlerFunc: s.ServeIndex("statics/ui/index.html", "/ui/")},
-		{Path: "/ui/", Method: "GET", HandlerFunc: s.ServeIndex("statics/ui/index.html", "/ui/")},
-		{Path: "/ui/login", Method: "GET", HandlerFunc: s.ServeIndex("statics/ui/index.html", "/ui/")},
-		{Path: "/ui/topology", Method: "GET", HandlerFunc: s.ServeIndex("statics/ui/index.html", "/ui/")},
-		{Path: "/ui/preference", Method: "GET", HandlerFunc: s.ServeIndex("statics/ui/index.html", "/ui/")},
-		{Path: "/ui/status", Method: "GET", HandlerFunc: s.ServeIndex("statics/ui/index.html", "/ui/")},
+	if config.GetBool("etcd.embedded") {
+		opts.EtcdServerOpts = &etcdserver.EmbeddedServerOpts{
+			Name:         config.GetString("etcd.name"),
+			Listen:       config.GetString("etcd.listen"),
+			DataDir:      config.GetString("etcd.data_dir"),
+			MaxWalFiles:  uint(config.GetInt("etcd.max_wal_files")),
+			MaxSnapFiles: uint(config.GetInt("etcd.max_snap_files")),
+			Debug:        config.GetBool("etcd.debug"),
+			Peers:        config.GetStringMapString("etcd.peers"),
+		}
 	}
-	server.RegisterRoutes(routes, shttp.NewNoAuthenticationBackend())
 
-	router.PathPrefix("/ui/").HandlerFunc(s.serveStatics())
-	router.PathPrefix(ExtraAssetPrefix).HandlerFunc(s.serveStatics())
+	listenAddr := config.GetString("analyzer.listen")
+	hub, err := hub.NewHub(host, config.AnalyzerService, listenAddr, g, cached, "/ws/agent/topology", opts)
+	if err != nil {
+		return nil, err
+	}
+	s.hub = hub
 
-	// v2
-	router.HandleFunc("/ui_v2", shttp.NoAuthenticationWrap(s.ServeIndex("statics/ui_v2/index.html", "/ui_v2/")))
-	router.PathPrefix("/ui_v2/").HandlerFunc(s.serveStatics())
+	// Instantiate Web UI
+	uiServer := ui.NewServer(hub.HTTPServer(), config.GetString("ui.extra_assets"))
 
-	return s
+	// add some global vars
+	uiServer.AddGlobalVar("ui", config.Get("ui"))
+	uiServer.AddGlobalVar("flow-metric-keys", (&flow.FlowMetric{}).GetFieldKeys())
+	uiServer.AddGlobalVar("interface-metric-keys", (&topology.InterfaceMetric{}).GetFieldKeys())
+	uiServer.AddGlobalVar("blockdev-metric-keys", (&blockdev.BlockMetric{}).GetFieldKeys())
+	uiServer.AddGlobalVar("sflow-metric-keys", (&sflow.SFMetric{}).GetFieldKeys())
+	uiServer.AddGlobalVar("probes", config.Get("analyzer.topology.probes"))
+
+	s.flowStorage, err = newFlowBackendFromConfig(etcdClient)
+	if err != nil {
+		return nil, err
+	}
+
+	tableClient := flow.NewWSTableClient(hub.PodServer())
+
+	// new flow subscriber endpoints
+	flowSubscriberWSServer := ws.NewStructServer(config.NewWSServer(hub.HTTPServer(), "/ws/subscriber/flow", apiAuthBackend))
+	flowSubscriberEndpoint := server.NewFlowSubscriberEndpoint(flowSubscriberWSServer)
+
+	apiServer := hub.APIServer()
+
+	captureAPIHandler := api.RegisterCaptureAPI(apiServer, g, apiAuthBackend)
+
+	piAPIHandler := api.RegisterPacketInjectorAPI(g, apiServer, apiAuthBackend)
+	s.piClient = packetinjector.NewOnDemandInjectionClient(g, piAPIHandler, hub.PodServer(), hub.SubscriberServer(), etcdClient)
+
+	nodeRuleAPIHandler := api.RegisterNodeRuleAPI(apiServer, g, apiAuthBackend)
+	edgeRuleAPIHandler := api.RegisterEdgeRuleAPI(apiServer, g, apiAuthBackend)
+	s.topologyManager = usertopology.NewTopologyManager(etcdClient, nodeRuleAPIHandler, edgeRuleAPIHandler, g)
+
+	_ = gapi.RegisterAlertAPI(apiServer, apiAuthBackend)
+
+	tr := hub.GremlinTraversalParser()
+	jsre, err := api.NewRuntime(g, tr, apiServer, opts.Assets)
+	if err != nil {
+		return nil, err
+	}
+
+	if _, err := api.RegisterWorkflowAPI(apiServer, apiAuthBackend, jsre); err != nil {
+		return nil, err
+	}
+
+	s.onDemandClient = ondemand.NewOnDemandFlowProbeClient(g, captureAPIHandler, hub.PodServer(), hub.SubscriberServer(), etcdClient)
+
+	s.flowServer, err = server.NewFlowServer(hub.HTTPServer(), g, s.flowStorage, flowSubscriberEndpoint, probeBundle, clusterAuthBackend)
+	if err != nil {
+		return nil, err
+	}
+
+	httpServer := hub.HTTPServer()
+	api.RegisterPcapAPI(httpServer, s.flowStorage, apiAuthBackend)
+	api.RegisterConfigAPI(httpServer, apiAuthBackend)
+
+	if config.GetBool("analyzer.ssh_enabled") {
+		if err := dede.RegisterHandler("terminal", "/dede", httpServer.Router); err != nil {
+			return nil, err
+		}
+	}
+
+	// declare all extension available through API and filtering
+	tr.AddTraversalExtension(ge.NewMetricsTraversalExtension())
+	tr.AddTraversalExtension(ge.NewRawPacketsTraversalExtension())
+	tr.AddTraversalExtension(ge.NewFlowTraversalExtension(tableClient, s.flowStorage))
+	tr.AddTraversalExtension(ge.NewSocketsTraversalExtension())
+	tr.AddTraversalExtension(ge.NewDescendantsTraversalExtension())
+	tr.AddTraversalExtension(ge.NewAscendantsTraversalExtension())
+	tr.AddTraversalExtension(ge.NewNeighborsTraversalExtension())
+	tr.AddTraversalExtension(ge.NewNextHopTraversalExtension())
+	tr.AddTraversalExtension(ge.NewGroupTraversalExtension())
+	tr.AddTraversalExtension(ge.NewWorkflowTraversalExtension(apiServer.GetHandler("workflow"), jsre))
+
+	return s, nil
+}
+
+// ClusterAuthenticationOpts returns auth info to connect to an analyzer
+// from the configuration
+func ClusterAuthenticationOpts() *shttp.AuthenticationOpts {
+	return &shttp.AuthenticationOpts{
+		Username: config.GetString("analyzer.auth.cluster.username"),
+		Password: config.GetString("analyzer.auth.cluster.password"),
+		Cookie:   config.GetStringMapString("http.cookie"),
+	}
 }
