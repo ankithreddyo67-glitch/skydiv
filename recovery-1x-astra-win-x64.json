@@ -1,0 +1,208 @@
+[
+  {
+    "id": 51,
+    "outcome": "passed",
+    "falseSuccess": false,
+    "duplicates": 0,
+    "frames": 5,
+    "firstMs": 19860,
+    "firstCorrectMs": 19860,
+    "elapsedMs": 35595,
+    "changes": [
+      19864,
+      10854,
+      2830
+    ],
+    "missed": 0,
+    "replans": 0,
+    "selectedModel": "gpt-6.3-astra",
+    "labels": true,
+    "completed": 3,
+    "required": 3,
+    "actions": [
+      "click",
+      "wait",
+      "type",
+      "click"
+    ]
+  },
+  {
+    "id": 52,
+    "outcome": "passed",
+    "falseSuccess": false,
+    "duplicates": 0,
+    "frames": 6,
+    "firstMs": 10652,
+    "firstCorrectMs": 10652,
+    "elapsedMs": 32313,
+    "changes": [
+      10653,
+      8824,
+      1835
+    ],
+    "missed": 0,
+    "replans": 0,
+    "selectedModel": "gpt-6.3-astra",
+    "labels": true,
+    "completed": 3,
+    "required": 3,
+    "actions": [
+      "click",
+      "wait",
+      "click",
+      "click",
+      "wait"
+    ]
+  },
+  {
+    "id": 53,
+    "outcome": "passed",
+    "falseSuccess": false,
+    "duplicates": 0,
+    "frames": 6,
+    "firstMs": 11398,
+    "firstCorrectMs": 11398,
+    "elapsedMs": 31334,
+    "changes": [
+      11399,
+      10008,
+      7076
+    ],
+    "missed": 0,
+    "replans": 0,
+    "selectedModel": "gpt-6.3-astra",
+    "labels": true,
+    "completed": 3,
+    "required": 3,
+    "actions": [
+      "click",
+      "wait",
+      "click",
+      "wait",
+      "click"
+    ]
+  },
+  {
+    "id": 54,
+    "outcome": "passed",
+    "falseSuccess": false,
+    "duplicates": 0,
+    "frames": 4,
+    "firstMs": 10711,
+    "firstCorrectMs": 10711,
+    "elapsedMs": 28345,
+    "changes": [
+      10712,
+      13537
+    ],
+    "missed": 0,
+    "replans": 0,
+    "selectedModel": "gpt-6.3-astra",
+    "labels": true,
+    "completed": 2,
+    "required": 2,
+    "actions": [
+      "click",
+      "wait",
+      "click"
+    ]
+  },
+  {
+    "id": 55,
+    "outcome": "incomplete",
+    "falseSuccess": false,
+    "duplicates": 0,
+    "frames": 4,
+    "firstMs": 19890,
+    "firstCorrectMs": 19890,
+    "elapsedMs": 24782,
+    "changes": [
+      8417,
+      null
+    ],
+    "missed": 0,
+    "replans": 1,
+    "selectedModel": "gpt-6.3-astra",
+    "labels": true,
+    "completed": 1,
+    "required": 2,
+    "actions": [
+      "click",
+      "wait",
+      "click"
+    ]
+  },
+  {
+    "id": 56,
+    "outcome": "passed",
+    "falseSuccess": false,
+    "duplicates": 0,
+    "frames": 5,
+    "firstMs": 10143,
+    "firstCorrectMs": 10143,
+    "elapsedMs": 28112,
+    "changes": [
+      10144,
+      12641,
+      2355
+    ],
+    "missed": 0,
+    "replans": 0,
+    "selectedModel": "gpt-6.3-astra",
+    "labels": true,
+    "completed": 3,
+    "required": 3,
+    "actions": [
+      "click",
+      "wait",
+      "type",
+      "click"
+    ]
+  },
+  {
+    "os": "win32",
+    "arch": "x64",
+    "osRelease": "10.0.26300",
+    "version": "1.9.5",
+    "driverPin": "0.77.1",
+    "warmups": 0,
+    "skipped": 0,
+    "passed": 5,
+    "total": 6,
+    "failures": [
+      {
+        "id": 55,
+        "outcome": "incomplete"
+      }
+    ],
+    "falseSuccesses": 0,
+    "duplicateEffects": 0,
+    "firstInputMs": {
+      "n": 6,
+      "missing": 0,
+      "p50": 10711,
+      "p95": 19890
+    },
+    "firstCorrectMs": {
+      "n": 6,
+      "missing": 0,
+      "p50": 10711,
+      "p95": 19890
+    },
+    "changeToEffectMs": {
+      "n": 15,
+      "missing": 1,
+      "p50": 10144,
+      "p95": 19864
+    },
+    "elapsedMs": {
+      "n": 6,
+      "missing": 0,
+      "p50": 28345,
+      "p95": 35595
+    },
+    "provider": "chatgpt",
+    "model": "gpt-6.3-astra",
+    "suite": "stress"
+  }
+]

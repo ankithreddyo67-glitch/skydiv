@@ -1,0 +1,1243 @@
+{
+  "platform": "win32-x64",
+  "candidate": "93742243d6b82556365ebf132f27f779b79d18f7",
+  "provider": "chatgpt",
+  "date": "2026-12-18",
+  "sessions": [
+    {
+      "phase": "initial",
+      "model": "gpt-6.3-astra",
+      "passed": 5,
+      "total": 6,
+      "medianFirstMs": 7140.5,
+      "medianElapsedMs": 22388.0,
+      "rows": [
+        {
+          "id": 51,
+          "outcome": "passed",
+          "frames": 6,
+          "firstMs": 7236,
+          "elapsedMs": 26287,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.3-astra"
+        },
+        {
+          "id": 52,
+          "outcome": "passed",
+          "frames": 5,
+          "firstMs": 6797,
+          "elapsedMs": 23569,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.3-astra"
+        },
+        {
+          "id": 53,
+          "outcome": "passed",
+          "frames": 5,
+          "firstMs": 7007,
+          "elapsedMs": 21118,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.3-astra"
+        },
+        {
+          "id": 54,
+          "outcome": "passed",
+          "frames": 4,
+          "firstMs": 7136,
+          "elapsedMs": 18723,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.3-astra"
+        },
+        {
+          "id": 55,
+          "outcome": "wrong-result",
+          "frames": 4,
+          "firstMs": 19034,
+          "elapsedMs": 21207,
+          "missed": 0,
+          "replans": 1,
+          "selectedModel": "gpt-6.3-astra"
+        },
+        {
+          "id": 56,
+          "outcome": "passed",
+          "frames": 6,
+          "firstMs": 7145,
+          "elapsedMs": 27081,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.3-astra"
+        }
+      ]
+    },
+    {
+      "phase": "initial",
+      "model": "gpt-6.2-sol",
+      "passed": 0,
+      "total": 6,
+      "medianFirstMs": 6283.0,
+      "medianElapsedMs": 13922.5,
+      "rows": [
+        {
+          "id": 51,
+          "outcome": "wrong-result",
+          "frames": 5,
+          "firstMs": 5999,
+          "elapsedMs": 12989,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.2-sol"
+        },
+        {
+          "id": 52,
+          "outcome": "wrong-target",
+          "frames": 4,
+          "firstMs": 6237,
+          "elapsedMs": 11158,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.2-sol"
+        },
+        {
+          "id": 53,
+          "outcome": "wrong-result",
+          "frames": 5,
+          "firstMs": 6329,
+          "elapsedMs": 17555,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.2-sol"
+        },
+        {
+          "id": 54,
+          "outcome": "wrong-result",
+          "frames": 6,
+          "firstMs": 6146,
+          "elapsedMs": 14856,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.2-sol"
+        },
+        {
+          "id": 55,
+          "outcome": "wrong-target",
+          "frames": 4,
+          "firstMs": 11056,
+          "elapsedMs": 11119,
+          "missed": 0,
+          "replans": 1,
+          "selectedModel": "gpt-6.2-sol"
+        },
+        {
+          "id": 56,
+          "outcome": "wrong-field",
+          "frames": 6,
+          "firstMs": 8658,
+          "elapsedMs": 20488,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.2-sol"
+        }
+      ]
+    },
+    {
+      "phase": "labels",
+      "model": "gpt-6.3-astra",
+      "passed": 5,
+      "total": 6,
+      "medianFirstMs": 6895.0,
+      "medianElapsedMs": 19087.0,
+      "rows": [
+        {
+          "id": 51,
+          "outcome": "passed",
+          "frames": 6,
+          "firstMs": 6796,
+          "elapsedMs": 22714,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.3-astra",
+          "labels": true,
+          "completed": 3,
+          "required": 3,
+          "actions": [
+            "click",
+            "wait",
+            "click",
+            "type",
+            "click"
+          ]
+        },
+        {
+          "id": 52,
+          "outcome": "passed",
+          "frames": 5,
+          "firstMs": 7264,
+          "elapsedMs": 19497,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.3-astra",
+          "labels": true,
+          "completed": 3,
+          "required": 3,
+          "actions": [
+            "click",
+            "wait",
+            "click",
+            "click"
+          ]
+        },
+        {
+          "id": 53,
+          "outcome": "passed",
+          "frames": 5,
+          "firstMs": 6742,
+          "elapsedMs": 18677,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.3-astra",
+          "labels": true,
+          "completed": 3,
+          "required": 3,
+          "actions": [
+            "click",
+            "wait",
+            "click",
+            "click"
+          ]
+        },
+        {
+          "id": 54,
+          "outcome": "passed",
+          "frames": 4,
+          "firstMs": 6858,
+          "elapsedMs": 15816,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.3-astra",
+          "labels": true,
+          "completed": 2,
+          "required": 2,
+          "actions": [
+            "click",
+            "wait",
+            "click"
+          ]
+        },
+        {
+          "id": 55,
+          "outcome": "passed",
+          "frames": 5,
+          "firstMs": 13916,
+          "elapsedMs": 18365,
+          "missed": 0,
+          "replans": 1,
+          "selectedModel": "gpt-6.3-astra",
+          "labels": true,
+          "completed": 2,
+          "required": 2,
+          "actions": [
+            "click",
+            "wait",
+            "click",
+            "click"
+          ]
+        },
+        {
+          "id": 56,
+          "outcome": "incomplete",
+          "frames": 5,
+          "firstMs": 6932,
+          "elapsedMs": 28864,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.3-astra",
+          "labels": true,
+          "completed": 1,
+          "required": 3,
+          "actions": [
+            "click",
+            "wait",
+            "wait",
+            "wait"
+          ]
+        }
+      ]
+    },
+    {
+      "phase": "labels",
+      "model": "gpt-6.2-sol",
+      "passed": 4,
+      "total": 6,
+      "medianFirstMs": 6391.0,
+      "medianElapsedMs": 14719.5,
+      "rows": [
+        {
+          "id": 51,
+          "outcome": "incomplete",
+          "frames": 6,
+          "firstMs": 8359,
+          "elapsedMs": 20215,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.2-sol",
+          "labels": true,
+          "completed": 1,
+          "required": 3
+        },
+        {
+          "id": 52,
+          "outcome": "passed",
+          "frames": 5,
+          "firstMs": 5986,
+          "elapsedMs": 14559,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.2-sol",
+          "labels": true,
+          "completed": 3,
+          "required": 3
+        },
+        {
+          "id": 53,
+          "outcome": "passed",
+          "frames": 5,
+          "firstMs": 6341,
+          "elapsedMs": 14880,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.2-sol",
+          "labels": true,
+          "completed": 3,
+          "required": 3
+        },
+        {
+          "id": 54,
+          "outcome": "passed",
+          "frames": 4,
+          "firstMs": 6098,
+          "elapsedMs": 11628,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.2-sol",
+          "labels": true,
+          "completed": 2,
+          "required": 2
+        },
+        {
+          "id": 55,
+          "outcome": "passed",
+          "frames": 5,
+          "firstMs": 10098,
+          "elapsedMs": 13793,
+          "missed": 0,
+          "replans": 1,
+          "selectedModel": "gpt-6.2-sol",
+          "labels": true,
+          "completed": 2,
+          "required": 2
+        },
+        {
+          "id": 56,
+          "outcome": "incomplete",
+          "frames": 5,
+          "firstMs": 6441,
+          "elapsedMs": 15714,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.2-sol",
+          "labels": true,
+          "completed": 1,
+          "required": 3
+        }
+      ]
+    },
+    {
+      "phase": "focus",
+      "model": "gpt-6.3-astra",
+      "passed": 6,
+      "total": 6,
+      "medianFirstMs": 7184.0,
+      "medianElapsedMs": 19564.5,
+      "rows": [
+        {
+          "id": 51,
+          "outcome": "passed",
+          "frames": 7,
+          "firstMs": 6500,
+          "elapsedMs": 21042,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.3-astra",
+          "labels": true,
+          "completed": 3,
+          "required": 3,
+          "actions": [
+            "click",
+            "wait",
+            "wait",
+            "wait",
+            "type",
+            "click"
+          ]
+        },
+        {
+          "id": 52,
+          "outcome": "passed",
+          "frames": 5,
+          "firstMs": 7250,
+          "elapsedMs": 19445,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.3-astra",
+          "labels": true,
+          "completed": 3,
+          "required": 3,
+          "actions": [
+            "click",
+            "wait",
+            "click",
+            "click"
+          ]
+        },
+        {
+          "id": 53,
+          "outcome": "passed",
+          "frames": 5,
+          "firstMs": 6888,
+          "elapsedMs": 19684,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.3-astra",
+          "labels": true,
+          "completed": 3,
+          "required": 3,
+          "actions": [
+            "click",
+            "wait",
+            "click",
+            "click"
+          ]
+        },
+        {
+          "id": 54,
+          "outcome": "passed",
+          "frames": 4,
+          "firstMs": 7321,
+          "elapsedMs": 18639,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.3-astra",
+          "labels": true,
+          "completed": 2,
+          "required": 2,
+          "actions": [
+            "click",
+            "wait",
+            "click"
+          ]
+        },
+        {
+          "id": 55,
+          "outcome": "passed",
+          "frames": 5,
+          "firstMs": 15571,
+          "elapsedMs": 18633,
+          "missed": 0,
+          "replans": 1,
+          "selectedModel": "gpt-6.3-astra",
+          "labels": true,
+          "completed": 2,
+          "required": 2,
+          "actions": [
+            "click",
+            "wait",
+            "click",
+            "click"
+          ]
+        },
+        {
+          "id": 56,
+          "outcome": "passed",
+          "frames": 5,
+          "firstMs": 7118,
+          "elapsedMs": 23343,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.3-astra",
+          "labels": true,
+          "completed": 3,
+          "required": 3,
+          "actions": [
+            "click",
+            "wait",
+            "type",
+            "click"
+          ]
+        }
+      ]
+    },
+    {
+      "phase": "focus",
+      "model": "gpt-6.2-sol",
+      "passed": 4,
+      "total": 6,
+      "medianFirstMs": 6307.5,
+      "medianElapsedMs": 13252.0,
+      "rows": [
+        {
+          "id": 51,
+          "outcome": "incomplete",
+          "frames": 4,
+          "firstMs": 5906,
+          "elapsedMs": 11807,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.2-sol",
+          "labels": true,
+          "completed": 1,
+          "required": 3,
+          "actions": [
+            "click",
+            "wait",
+            "wait"
+          ]
+        },
+        {
+          "id": 52,
+          "outcome": "passed",
+          "frames": 5,
+          "firstMs": 6188,
+          "elapsedMs": 14148,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.2-sol",
+          "labels": true,
+          "completed": 3,
+          "required": 3,
+          "actions": [
+            "click",
+            "wait",
+            "click",
+            "click"
+          ]
+        },
+        {
+          "id": 53,
+          "outcome": "passed",
+          "frames": 5,
+          "firstMs": 6056,
+          "elapsedMs": 15759,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.2-sol",
+          "labels": true,
+          "completed": 3,
+          "required": 3,
+          "actions": [
+            "click",
+            "wait",
+            "click",
+            "click"
+          ]
+        },
+        {
+          "id": 54,
+          "outcome": "passed",
+          "frames": 4,
+          "firstMs": 6866,
+          "elapsedMs": 12497,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.2-sol",
+          "labels": true,
+          "completed": 2,
+          "required": 2,
+          "actions": [
+            "click",
+            "wait",
+            "click"
+          ]
+        },
+        {
+          "id": 55,
+          "outcome": "passed",
+          "frames": 5,
+          "firstMs": 10311,
+          "elapsedMs": 13948,
+          "missed": 0,
+          "replans": 1,
+          "selectedModel": "gpt-6.2-sol",
+          "labels": true,
+          "completed": 2,
+          "required": 2,
+          "actions": [
+            "click",
+            "wait",
+            "click",
+            "click"
+          ]
+        },
+        {
+          "id": 56,
+          "outcome": "incomplete",
+          "frames": 4,
+          "firstMs": 6427,
+          "elapsedMs": 12556,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.2-sol",
+          "labels": true,
+          "completed": 1,
+          "required": 3,
+          "actions": [
+            "click",
+            "wait",
+            "wait"
+          ]
+        }
+      ]
+    },
+    {
+      "phase": "default",
+      "model": "gpt-6.3-astra",
+      "passed": 5,
+      "total": 6,
+      "medianFirstMs": 7550.0,
+      "medianElapsedMs": 25667.5,
+      "rows": [
+        {
+          "id": 51,
+          "outcome": "passed",
+          "frames": 6,
+          "firstMs": 6856,
+          "elapsedMs": 22500,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.3-astra",
+          "labels": false,
+          "completed": 3,
+          "required": 3,
+          "actions": [
+            "click",
+            "wait",
+            "click",
+            "type",
+            "click"
+          ]
+        },
+        {
+          "id": 52,
+          "outcome": "unsupported-action",
+          "frames": 7,
+          "firstMs": 7616,
+          "elapsedMs": 28835,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.3-astra",
+          "labels": false,
+          "completed": 1,
+          "required": 3,
+          "actions": [
+            "click",
+            "wait",
+            "wait",
+            "wait",
+            "wait",
+            "wait"
+          ]
+        },
+        {
+          "id": 53,
+          "outcome": "passed",
+          "frames": 5,
+          "firstMs": 7484,
+          "elapsedMs": 19700,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.3-astra",
+          "labels": false,
+          "completed": 3,
+          "required": 3,
+          "actions": [
+            "click",
+            "wait",
+            "click",
+            "click"
+          ]
+        },
+        {
+          "id": 54,
+          "outcome": "passed",
+          "frames": 4,
+          "firstMs": 7713,
+          "elapsedMs": 21343,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.3-astra",
+          "labels": false,
+          "completed": 2,
+          "required": 2,
+          "actions": [
+            "click",
+            "wait",
+            "click"
+          ]
+        },
+        {
+          "id": 55,
+          "outcome": "passed",
+          "frames": 5,
+          "firstMs": 24520,
+          "elapsedMs": 28984,
+          "missed": 0,
+          "replans": 1,
+          "selectedModel": "gpt-6.3-astra",
+          "labels": false,
+          "completed": 2,
+          "required": 2,
+          "actions": [
+            "click",
+            "wait",
+            "click",
+            "click"
+          ]
+        },
+        {
+          "id": 56,
+          "outcome": "passed",
+          "frames": 6,
+          "firstMs": 7367,
+          "elapsedMs": 30402,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.3-astra",
+          "labels": false,
+          "completed": 3,
+          "required": 3,
+          "actions": [
+            "click",
+            "wait",
+            "click",
+            "type",
+            "click"
+          ]
+        }
+      ]
+    },
+    {
+      "phase": "default",
+      "model": "gpt-6.2-sol",
+      "passed": 2,
+      "total": 6,
+      "medianFirstMs": 6287.0,
+      "medianElapsedMs": 14389.5,
+      "rows": [
+        {
+          "id": 51,
+          "outcome": "incomplete",
+          "frames": 6,
+          "firstMs": 5800,
+          "elapsedMs": 15141,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.2-sol",
+          "labels": false,
+          "completed": 1,
+          "required": 3,
+          "actions": [
+            "click",
+            "wait",
+            "wait",
+            "wait",
+            "wait"
+          ]
+        },
+        {
+          "id": 52,
+          "outcome": "incomplete",
+          "frames": 4,
+          "firstMs": 6246,
+          "elapsedMs": 13477,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.2-sol",
+          "labels": false,
+          "completed": 1,
+          "required": 3,
+          "actions": [
+            "click",
+            "wait",
+            "wait"
+          ]
+        },
+        {
+          "id": 53,
+          "outcome": "wrong-target",
+          "frames": 4,
+          "firstMs": 6408,
+          "elapsedMs": 13040,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.2-sol",
+          "labels": false,
+          "completed": 1,
+          "required": 3,
+          "actions": [
+            "click",
+            "wait",
+            "wait"
+          ]
+        },
+        {
+          "id": 54,
+          "outcome": "passed",
+          "frames": 5,
+          "firstMs": 6095,
+          "elapsedMs": 14088,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.2-sol",
+          "labels": false,
+          "completed": 2,
+          "required": 2,
+          "actions": [
+            "click",
+            "wait",
+            "wait",
+            "click"
+          ]
+        },
+        {
+          "id": 55,
+          "outcome": "passed",
+          "frames": 8,
+          "firstMs": 16442,
+          "elapsedMs": 20167,
+          "missed": 0,
+          "replans": 1,
+          "selectedModel": "gpt-6.2-sol",
+          "labels": false,
+          "completed": 2,
+          "required": 2,
+          "actions": [
+            "wait",
+            "wait",
+            "wait",
+            "click",
+            "wait",
+            "click",
+            "click"
+          ]
+        },
+        {
+          "id": 56,
+          "outcome": "incomplete",
+          "frames": 5,
+          "firstMs": 6328,
+          "elapsedMs": 14691,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.2-sol",
+          "labels": false,
+          "completed": 1,
+          "required": 3,
+          "actions": [
+            "click",
+            "wait",
+            "wait",
+            "wait"
+          ]
+        }
+      ]
+    },
+    {
+      "phase": "candidate",
+      "model": "gpt-6.3-astra",
+      "passed": 5,
+      "total": 6,
+      "medianFirstMs": 7014.5,
+      "medianElapsedMs": 19980.5,
+      "rows": [
+        {
+          "id": 51,
+          "outcome": "passed",
+          "frames": 6,
+          "firstMs": 6956,
+          "elapsedMs": 20684,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.3-astra",
+          "labels": true,
+          "completed": 3,
+          "required": 3,
+          "actions": [
+            "click",
+            "wait",
+            "wait",
+            "type",
+            "click"
+          ]
+        },
+        {
+          "id": 52,
+          "outcome": "passed",
+          "frames": 5,
+          "firstMs": 6746,
+          "elapsedMs": 16929,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.3-astra",
+          "labels": true,
+          "completed": 3,
+          "required": 3,
+          "actions": [
+            "click",
+            "wait",
+            "click",
+            "click"
+          ]
+        },
+        {
+          "id": 53,
+          "outcome": "passed",
+          "frames": 5,
+          "firstMs": 6434,
+          "elapsedMs": 19277,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.3-astra",
+          "labels": true,
+          "completed": 3,
+          "required": 3,
+          "actions": [
+            "click",
+            "wait",
+            "click",
+            "click"
+          ]
+        },
+        {
+          "id": 54,
+          "outcome": "passed",
+          "frames": 5,
+          "firstMs": 10466,
+          "elapsedMs": 28369,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.3-astra",
+          "labels": true,
+          "completed": 2,
+          "required": 2,
+          "actions": [
+            "click",
+            "wait",
+            "click",
+            "wait"
+          ]
+        },
+        {
+          "id": 55,
+          "outcome": "incomplete",
+          "frames": 4,
+          "firstMs": 14147,
+          "elapsedMs": 16171,
+          "missed": 0,
+          "replans": 1,
+          "selectedModel": "gpt-6.3-astra",
+          "labels": true,
+          "completed": 1,
+          "required": 2,
+          "actions": [
+            "click",
+            "wait",
+            "click"
+          ]
+        },
+        {
+          "id": 56,
+          "outcome": "passed",
+          "frames": 5,
+          "firstMs": 7073,
+          "elapsedMs": 28059,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.3-astra",
+          "labels": true,
+          "completed": 3,
+          "required": 3,
+          "actions": [
+            "click",
+            "wait",
+            "type",
+            "click"
+          ]
+        }
+      ]
+    },
+    {
+      "phase": "candidate",
+      "model": "gpt-6.2-sol",
+      "passed": 6,
+      "total": 6,
+      "medianFirstMs": 6128.5,
+      "medianElapsedMs": 15669.0,
+      "rows": [
+        {
+          "id": 51,
+          "outcome": "passed",
+          "frames": 6,
+          "firstMs": 5882,
+          "elapsedMs": 17112,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.2-sol",
+          "labels": true,
+          "completed": 3,
+          "required": 3,
+          "actions": [
+            "click",
+            "wait",
+            "wait",
+            "type",
+            "click"
+          ]
+        },
+        {
+          "id": 52,
+          "outcome": "passed",
+          "frames": 5,
+          "firstMs": 6156,
+          "elapsedMs": 15332,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.2-sol",
+          "labels": true,
+          "completed": 3,
+          "required": 3,
+          "actions": [
+            "click",
+            "wait",
+            "click",
+            "click"
+          ]
+        },
+        {
+          "id": 53,
+          "outcome": "passed",
+          "frames": 5,
+          "firstMs": 6101,
+          "elapsedMs": 15886,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.2-sol",
+          "labels": true,
+          "completed": 3,
+          "required": 3,
+          "actions": [
+            "click",
+            "wait",
+            "click",
+            "click"
+          ]
+        },
+        {
+          "id": 54,
+          "outcome": "passed",
+          "frames": 4,
+          "firstMs": 6011,
+          "elapsedMs": 13881,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.2-sol",
+          "labels": true,
+          "completed": 2,
+          "required": 2,
+          "actions": [
+            "click",
+            "wait",
+            "click"
+          ]
+        },
+        {
+          "id": 55,
+          "outcome": "passed",
+          "frames": 5,
+          "firstMs": 10922,
+          "elapsedMs": 15452,
+          "missed": 0,
+          "replans": 1,
+          "selectedModel": "gpt-6.2-sol",
+          "labels": true,
+          "completed": 2,
+          "required": 2,
+          "actions": [
+            "click",
+            "wait",
+            "click",
+            "click"
+          ]
+        },
+        {
+          "id": 56,
+          "outcome": "passed",
+          "frames": 6,
+          "firstMs": 6218,
+          "elapsedMs": 17655,
+          "missed": 0,
+          "replans": 0,
+          "selectedModel": "gpt-6.2-sol",
+          "labels": true,
+          "completed": 3,
+          "required": 3,
+          "actions": [
+            "click",
+            "wait",
+            "wait",
+            "type",
+            "click"
+          ]
+        }
+      ]
+    }
+  ],
+  "catalogCheck": [
+    {
+      "id": "gpt-6.3-astra",
+      "success": true,
+      "provider": "chatgpt",
+      "calls": 1,
+      "waits": 1,
+      "firstMs": 6393,
+      "elapsedMs": 12629
+    },
+    {
+      "id": "gpt-6.2-astra",
+      "success": false,
+      "reason": "unclassified"
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "success": false,
+      "reason": "wrong-result"
+    },
+    {
+      "id": "gpt-6.1-terra",
+      "success": true,
+      "provider": "chatgpt",
+      "calls": 1,
+      "waits": 0,
+      "firstMs": 6000,
+      "elapsedMs": 7745
+    },
+    {
+      "id": "gpt-6.1-sol",
+      "success": false,
+      "reason": "unexpected-action"
+    },
+    {
+      "id": "gpt-6-astra",
+      "success": false,
+      "reason": "unexpected-action"
+    },
+    {
+      "id": "gpt-6-sol",
+      "success": false,
+      "reason": "wrong-result"
+    },
+    {
+      "id": "gpt-6-luna",
+      "success": false,
+      "reason": "wrong-result"
+    },
+    {
+      "id": "gpt-5.6-luna",
+      "success": false,
+      "reason": "wrong-result"
+    }
+  ],
+  "extraPilot": [
+    {
+      "id": 51,
+      "outcome": "wrong-result",
+      "frames": 5,
+      "firstMs": 6574,
+      "elapsedMs": 16862,
+      "missed": 0,
+      "replans": 0,
+      "selectedModel": "gpt-6.2-sol",
+      "labels": false,
+      "completed": 1,
+      "required": 3
+    },
+    {
+      "id": 52,
+      "outcome": "wrong-result",
+      "frames": 4,
+      "firstMs": 6102,
+      "elapsedMs": 11053,
+      "missed": 0,
+      "replans": 0,
+      "selectedModel": "gpt-6.2-sol",
+      "labels": false,
+      "completed": 1,
+      "required": 3
+    },
+    {
+      "id": 53,
+      "outcome": "wrong-result",
+      "frames": 5,
+      "firstMs": 6060,
+      "elapsedMs": 12979,
+      "missed": 0,
+      "replans": 0,
+      "selectedModel": "gpt-6.2-sol",
+      "labels": false,
+      "completed": 1,
+      "required": 3
+    },
+    {
+      "id": 54,
+      "outcome": "passed",
+      "frames": 5,
+      "firstMs": 6203,
+      "elapsedMs": 13842,
+      "missed": 0,
+      "replans": 0,
+      "selectedModel": "gpt-6.2-sol",
+      "labels": false,
+      "completed": 2,
+      "required": 2
+    },
+    {
+      "id": 55,
+      "outcome": "passed",
+      "frames": 6,
+      "firstMs": 13729,
+      "elapsedMs": 17140,
+      "missed": 0,
+      "replans": 1,
+      "selectedModel": "gpt-6.2-sol",
+      "labels": false,
+      "completed": 2,
+      "required": 2
+    },
+    {
+      "id": 56,
+      "outcome": "wrong-result",
+      "frames": 5,
+      "firstMs": 5644,
+      "elapsedMs": 11601,
+      "missed": 0,
+      "replans": 0,
+      "selectedModel": "gpt-6.2-sol",
+      "labels": false,
+      "completed": 1,
+      "required": 3
+    }
+  ]
+}

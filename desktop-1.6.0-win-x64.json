@@ -1,0 +1,446 @@
+[
+  {
+    "summary": {
+      "os": "win32",
+      "arch": "x64",
+      "provider": "chatgpt",
+      "model": "gpt-6.3-astra",
+      "passed": 6,
+      "total": 10
+    },
+    "rows": [
+      {
+        "id": 1,
+        "outcome": "passed",
+        "frames": 4,
+        "firstMs": 7565,
+        "elapsedMs": 17216
+      },
+      {
+        "id": 2,
+        "outcome": "passed",
+        "frames": 4,
+        "firstMs": 7127,
+        "elapsedMs": 15717
+      },
+      {
+        "id": 3,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 6142,
+        "elapsedMs": 12658
+      },
+      {
+        "id": 4,
+        "outcome": "wrong-result",
+        "frames": 5,
+        "firstMs": 7399,
+        "elapsedMs": 18559
+      },
+      {
+        "id": 5,
+        "outcome": "wrong-result",
+        "frames": 4,
+        "firstMs": 6734,
+        "elapsedMs": 13090
+      },
+      {
+        "id": 6,
+        "outcome": "passed",
+        "frames": 4,
+        "firstMs": 7500,
+        "elapsedMs": 17371
+      },
+      {
+        "id": 7,
+        "outcome": "wrong-target",
+        "frames": 2,
+        "firstMs": 7203,
+        "elapsedMs": 10243
+      },
+      {
+        "id": 8,
+        "outcome": "passed",
+        "frames": 4,
+        "firstMs": 6976,
+        "elapsedMs": 16106
+      },
+      {
+        "id": 9,
+        "outcome": "wrong-result",
+        "frames": 4,
+        "firstMs": 6131,
+        "elapsedMs": 15402
+      },
+      {
+        "id": 10,
+        "outcome": "passed",
+        "frames": 6,
+        "firstMs": 7211,
+        "elapsedMs": 24539
+      }
+    ]
+  },
+  {
+    "summary": {
+      "os": "win32",
+      "arch": "x64",
+      "provider": "gemini",
+      "model": "gemini-4-live",
+      "passed": 48,
+      "total": 50
+    },
+    "rows": [
+      {
+        "id": 1,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 971,
+        "elapsedMs": 4674
+      },
+      {
+        "id": 2,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1279,
+        "elapsedMs": 5333
+      },
+      {
+        "id": 3,
+        "outcome": "passed",
+        "frames": 5,
+        "firstMs": 973,
+        "elapsedMs": 7766
+      },
+      {
+        "id": 4,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 3023,
+        "elapsedMs": 6362
+      },
+      {
+        "id": 5,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1847,
+        "elapsedMs": 5619
+      },
+      {
+        "id": 6,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1963,
+        "elapsedMs": 5485
+      },
+      {
+        "id": 7,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 2260,
+        "elapsedMs": 6217
+      },
+      {
+        "id": 8,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 2459,
+        "elapsedMs": 7147
+      },
+      {
+        "id": 9,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1971,
+        "elapsedMs": 6248
+      },
+      {
+        "id": 10,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1720,
+        "elapsedMs": 5977
+      },
+      {
+        "id": 11,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1374,
+        "elapsedMs": 5197
+      },
+      {
+        "id": 12,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 2129,
+        "elapsedMs": 5686
+      },
+      {
+        "id": 13,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1754,
+        "elapsedMs": 4609
+      },
+      {
+        "id": 14,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1206,
+        "elapsedMs": 5262
+      },
+      {
+        "id": 15,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 997,
+        "elapsedMs": 2762
+      },
+      {
+        "id": 16,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1429,
+        "elapsedMs": 10153
+      },
+      {
+        "id": 17,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1891,
+        "elapsedMs": 5483
+      },
+      {
+        "id": 18,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1261,
+        "elapsedMs": 6835
+      },
+      {
+        "id": 19,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1734,
+        "elapsedMs": 6053
+      },
+      {
+        "id": 20,
+        "outcome": "wrong-result",
+        "frames": 3,
+        "firstMs": 2069,
+        "elapsedMs": 7814
+      },
+      {
+        "id": 21,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 2375,
+        "elapsedMs": 6543
+      },
+      {
+        "id": 22,
+        "outcome": "passed",
+        "frames": 4,
+        "firstMs": 2260,
+        "elapsedMs": 6647
+      },
+      {
+        "id": 23,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1213,
+        "elapsedMs": 4893
+      },
+      {
+        "id": 24,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1669,
+        "elapsedMs": 7375
+      },
+      {
+        "id": 25,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1107,
+        "elapsedMs": 4150
+      },
+      {
+        "id": 26,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1648,
+        "elapsedMs": 6321
+      },
+      {
+        "id": 27,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1508,
+        "elapsedMs": 3885
+      },
+      {
+        "id": 28,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1465,
+        "elapsedMs": 4870
+      },
+      {
+        "id": 29,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1610,
+        "elapsedMs": 5957
+      },
+      {
+        "id": 30,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 2456,
+        "elapsedMs": 6562
+      },
+      {
+        "id": 31,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1420,
+        "elapsedMs": 4785
+      },
+      {
+        "id": 32,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1642,
+        "elapsedMs": 5753
+      },
+      {
+        "id": 33,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1660,
+        "elapsedMs": 5472
+      },
+      {
+        "id": 34,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1557,
+        "elapsedMs": 4141
+      },
+      {
+        "id": 35,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1488,
+        "elapsedMs": 4754
+      },
+      {
+        "id": 36,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 2130,
+        "elapsedMs": 5038
+      },
+      {
+        "id": 37,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1803,
+        "elapsedMs": 5255
+      },
+      {
+        "id": 38,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 2396,
+        "elapsedMs": 5814
+      },
+      {
+        "id": 39,
+        "outcome": "passed",
+        "frames": 4,
+        "firstMs": 4523,
+        "elapsedMs": 9050
+      },
+      {
+        "id": 40,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1100,
+        "elapsedMs": 4878
+      },
+      {
+        "id": 41,
+        "outcome": "passed",
+        "frames": 4,
+        "firstMs": 1695,
+        "elapsedMs": 5202
+      },
+      {
+        "id": 42,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1349,
+        "elapsedMs": 6002
+      },
+      {
+        "id": 43,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1576,
+        "elapsedMs": 4731
+      },
+      {
+        "id": 44,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1941,
+        "elapsedMs": 5926
+      },
+      {
+        "id": 45,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1006,
+        "elapsedMs": 4536
+      },
+      {
+        "id": 46,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1777,
+        "elapsedMs": 5553
+      },
+      {
+        "id": 47,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 3568,
+        "elapsedMs": 7243
+      },
+      {
+        "id": 48,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 2023,
+        "elapsedMs": 5632
+      },
+      {
+        "id": 49,
+        "outcome": "passed",
+        "frames": 3,
+        "firstMs": 1046,
+        "elapsedMs": 6461
+      },
+      {
+        "id": 50,
+        "outcome": "wrong-result",
+        "frames": 3,
+        "firstMs": 1624,
+        "elapsedMs": 3869
+      }
+    ]
+  }
+]

@@ -1,112 +1,34 @@
-# Recipe replay archive
+# Desktop agent benchmarks · data and reproduction
 
-The short film combines kitchen footage with a reconstructed desktop. The longer clips replay saved events with the updated OpenDive interface. Their timing comes from the original recordings. To see the current bar in other scenarios, open the [expense and music demos](showcase/README.md).
+[Read the experiment](../inside-opendive/README.md) · [Compare screenshot sizes](#smaller-screenshots) · [Measure your setup](../latency.md)
 
-> **Historical results.** These recordings and timings predate OpenDive 1.0. In standard mode, [Cua Driver](../docs/cua-driver.md) now handles app launches and mouse and keyboard input. Use these results as a reference for the earlier setup.
+Keep the original input pixels when comparing model predictions. The current [interface examples](../../README.md#inside-opendive) use a different bar and layout.
 
-[![A pizza recipe open beside the OpenDive voice bar](../docs/demo/poster.jpg)](https://elreco.github.io/opendive/demo/opendive.mp4)
+> **Historical results.** These recordings and timings predate OpenDive 1.0. In standard mode, [Cua Driver](../cua-driver.md) now handles app launches and mouse and keyboard input. Use these results as a reference for the earlier setup.
 
-**[Watch the 30-second film](https://elreco.github.io/opendive/demo/opendive.mp4)** · [Gemini 4 Live at 1×](https://elreco.github.io/opendive/demo/replay.mp4) · [Local at 1×](https://elreco.github.io/opendive/demo/local.mp4)
+The [original test inputs](../../test/fixtures/pointing/) preserve the exact pixels shown to the models. The [interactive article](https://elreco.github.io/opendive/inside-opendive/#try-title) plots the saved results on OpenDive illustrations with the same dimensions and target positions. These illustrations are never sent to the models. [Credits](../../README.md#credits).
 
-Your hands are covered in flour. The recipe is a scroll away. How much mozzarella do you need? I wanted to see if I could get an answer and start the oven timer without touching the keyboard.
+[Methods and limits](../latency.md) · [Scoring code](../../scripts/results.js) · [Current interface](../../README.md#inside-opendive) · [Local setup](../local.md)
 
-I made a [recipe page](scene.html) with a working oven timer and gave OpenDive the same minute of [generated speech](results/cues.json) five ways. The film cuts between the kitchen and one Gemini 4 Live session. The full replay shows every command from that session, including the pauses.
+Run `npm run results` from the project root. No API calls or model downloads. Each JSONL file has one JSON object per line. Times are milliseconds. In the pointing files, `point` is in 0–1000 coordinates and `box` is in original PNG pixels. The original `hit` flags use the first version of the test, which misplaced the checkbox. The scorer applies the [corrected reference rectangle](../latency.md#pointing-at-controls) without changing the logs. An unanswered question counts as a miss.
 
-## What ran where
+- [Voice scroll with ChatGPT connected](scroll-chatgpt.jsonl) and [local Whisper alone](scroll-local.jsonl) record the first changed pixels in an offscreen Electron window. Each file has one setup row, a warm-up and ten alternating scrolls. [How to reproduce the test](../fast-voice.md#run-the-test).
+- [Gemini Live](gemini.jsonl) transcribes the eight setup and first-action measurements from the [original table](../latency.md#raw-timings).
+- [Local overlay](overlay.jsonl) records all 20 warm submissions in order.
+- Whisper [first pass](whisper.jsonl) and [repeat](whisper-repeat.jsonl) include one first request before each set of five warm requests.
+- MiniCPM [initial](minicpm-start.jsonl), [warm](minicpm-warm.jsonl), [Memory Saver](minicpm-saver.jsonl) and [repeat](minicpm-saver-repeat.jsonl) share the same changing-circle test. Memory figures are KiB.
+- Original PNGs with [Qwen3-VL 2B](qwen3-vl-2b.jsonl), [4B](qwen3-vl-4b.jsonl), [8B](qwen3-vl-8b.jsonl), [Gemma 3 4B](gemma3-4b.jsonl) and [Studio Qwen4](studio-qwen4.jsonl). The [earlier 4B run](qwen3-vl-4b-repeat.jsonl) illustrates run-to-run variation.
 
-The [recorder](run.cjs) opens a hidden, isolated Electron window. It feeds the same audio in 20 ms chunks to OpenDive’s actual provider clients. When a client asks for an image, it gets just the recipe. The microphone and personal desktop stay out of the recording. The model can’t see the subtitles.
+## Smaller screenshots
 
-Only scrolling, drawing a marker and pressing Space work in the demo. The page handles those actions itself. Space starts or pauses its timer. The recorder checks each marker against the button’s bounds **after** OpenDive chooses the coordinates. The [replay](scene.js) redraws the recipe and OpenDive bar from the recorded events, with a clock and subtitles added for the viewer.
+I tried resizing each image and saving it as a JPEG at quality 78. Each run made seven separate requests. The tests ran at different times on a working Mac. These results don’t isolate the cost of resizing.
 
-## Ten requests in one minute
-
-I ran this on a MacBook Pro with an M3 Max and 48 GB of memory. Click a model name to inspect the events. The last column covers two ingredient questions and two requests to point at a button.
-
-| Connection | Correct | Median wait | Median for the four visual requests |
+| Model | Long edge | Median | Corrected hits |
 | --- | ---: | ---: | ---: |
-| [Gemini 4 Live · Google](results/gemini-4-live.json) | 10/10 | 1,262 ms | 1,232 ms |
-| [Gemini 3.8 Live · Google](results/gemini-3.8-live.json) | 10/10 | 1,264 ms | 1,316 ms |
-| [Gemini 3.8 Live · OpenRouter](results/openrouter.json) | 10/10 | 1,487 ms | 1,422 ms |
-| [Whisper base.en + Qwen3-VL 2B · Ollama](results/qwen-local.json) | 10/10 | 320 ms | 1,451 ms |
-| [GPT-6.3 Astra Fast · ChatGPT via Codex](results/astra-fast.json) | 7/10 | 2,942 ms | 3,677 ms |
+| [Qwen3-VL 2B](qwen-2b-480.jsonl) | 480 | 1,919 ms | 6/7 |
+| [Qwen3-VL 2B](qwen-2b-640.jsonl) | 640 | 2,023 ms | 7/7 |
+| [Qwen3-VL 4B](qwen-4b-480.jsonl) | 480 | 3,130 ms | 7/7 |
+| [Qwen3-VL 4B](qwen-4b-640.jsonl) | 640 | 2,867 ms | 7/7 |
+| [Qwen4 35B-A3B, 10 GB Memory Saver](studio-qwen4-saver.jsonl) | 640 | 16,149 ms | 7/7 |
 
-I picked Gemini 4 for the film. The two direct Google runs were effectively tied overall, and 4 had the shortest wait on the visual requests. **Simple commands were quicker locally.** Whisper recognized six scroll and Space commands that OpenDive could run without asking Qwen to look at the page.
-
-The clock starts at the end of the last 20 ms block that passes [OpenDive’s speech threshold](../app/speech.js). It stops when OpenDive hands off an action or displays the first piece of an answer. That distinction matters. In the film, “You need” appeared after 1,185 ms. The amount, **250 grams**, appeared after 1,211 ms. The first scroll took 979 ms and the Start timer marker took 1,237 ms.
-
-Connection time and the target app’s response time are separate. Google took 660 ms to connect to Gemini 4 and 930 ms for 3.8. OpenRouter took 3,695 ms. Astra didn’t finish the last three commands before the next request or the end of the minute. Its median includes only the seven responses I saw.
-
-These are individual runs on one page. I ran the three final Gemini sessions concurrently. The earlier Astra and local recordings used the same speech and page while I was still adjusting the instructions and how OpenDive handles markers. I warmed up the local models first. A cold start had already cost me the first ingredient answer. On the local replay the bar shows completion, a millisecond or two after the action request used in the table. [More latency tests](../docs/latency.md) cover other screens and models.
-
-### What broke during filming
-
-In early takes I said “scroll up” and watched the page go down. Sometimes it scrolled twice. The marker also missed the timer. I made three changes to [Gemini Live handling](../app/gemini.js).
-
-- An unambiguous transcript now constrains the requested direction or Space press. Speech alone can’t fire a tool.
-- OpenDive suppresses duplicate inputs within the same request. It shows the first answer text while the model is still finishing its audio.
-- For “point to” requests, OpenDive [checks the text locally](../app/pointing.js) on the last frame. It can correct a marker when it finds one confident match. This works best with white English text on a colored button. It never clicks on the strength of that match.
-
-Across the three final Gemini runs, all six markers landed inside the requested controls, all twelve scrolls went the right way exactly once, and all six Space presses and six quantities were correct. Icons, ambiguous labels and moving pages are still harder cases.
-
-## Check the numbers
-
-Run this from the repo root with Node.js 24. It reads the saved JSON files offline.
-
-```sh
-node demo/report.cjs
-node --test test/demo.test.js
-```
-
-Each request gets until the next spoken command or the 60-second cutoff. The [report](report.cjs) checks for the expected quantity, one scroll in the requested direction, one Space press or one marker inside the control. Missing responses stay missing. The [tests](../test/demo.test.js) also check that an extra or reversed scroll and a misplaced marker fail.
-
-## Rebuild the film
-
-I used macOS, Python 3.12 and Node.js 24. Rendering a saved run needs no provider key. Use a temporary folder for the video frames and model files.
-
-```sh
-npm ci
-work="$(mktemp -d)"
-mkdir "$work/footage"
-python3.12 -m venv "$work/py"
-. "$work/py/bin/activate"
-python -m pip install numpy scipy soundfile kokoro-onnx==0.6.1 imageio-ffmpeg
-export FFMPEG="$(python -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')"
-echo "$work"
-```
-
-Download [kokoro-v1.0.onnx and voices-v1.0.bin](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0) into that folder. Get the HD clips linked below and save them as `$work/footage/<id>.hd.mp4`, for example `1669.hd.mp4`. The replay alone uses just 1669 and 42487.
-
-```sh
-python demo/voice.py "$work"
-cp demo/results/gemini-4-live.json "$work/tape.json"
-node scripts/start.js demo/run.cjs replay "$work"
-node scripts/start.js demo/run.cjs spot "$work"
-node scripts/start.js demo/run.cjs loop "$work"
-python demo/score.py "$work"
-python demo/finish.py "$work" "$work/export"
-```
-
-To record a fresh minute, replace the `cp` step with the commands below. Set `GEMINI_API_KEY` privately in the environment first. This sends the generated audio and recipe images to Google and can incur charges.
-
-```sh
-node scripts/start.js demo/run.cjs record "$work" gemini gemini-4-live
-node demo/report.cjs "$work/tape.json"
-```
-
-Other recorder options are `gemini gemini-3.8-live`, `routerlive` with `OPENROUTER_API_KEY`, `chatgpt` with a signed-in Codex CLI, and `ollama` with [Ollama and Whisper running](../docs/local.md). Review the new replay before editing. The [shot timings](cut.json) and film titles are specific to the published Gemini 4 session.
-
-## Credits
-
-I built OpenDive with GPT-6.3 Astra in Codex. [OpenAI’s Skydive](https://openai.com/index/meet-skydive/) inspired the project. OpenDive is an independent project released under the [MIT license](../LICENSE).
-
-The [music and sound effects](score.py) are original. The voice uses [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) with `af_heart`. The [MIT license](../LICENSE) covers the original code and score. The finished videos, stills and GIF include kitchen footage under the [Mixkit Stock Video Free License](https://mixkit.co/license/#videoFree). Download source clips from Mixkit for your own edits.
-
-- [1669 · a chef covering dough with flour](https://mixkit.co/free-stock-video/a-chef-covering-dough-with-flour-1669/)
-- [42467 · hands of a baker kneading a dough](https://mixkit.co/free-stock-video/hands-of-a-baker-kneading-a-dough-42467/)
-- [42469 · chef shaping a pizza](https://mixkit.co/free-stock-video/chef-shaping-a-pizza-42469/)
-- [42473 · putting sauce on pizza dough](https://mixkit.co/free-stock-video/putting-sauce-on-pizza-dough-42473/)
-- [42475 · spreading cheese on a pizza](https://mixkit.co/free-stock-video/spreading-cheese-on-a-pizza-42475/)
-- [42477 · putting pepperoni on a pizza](https://mixkit.co/free-stock-video/putting-pepperoni-on-a-pizza-42477/)
-- [42481 · hot oven baking pizzas](https://mixkit.co/free-stock-video/hot-oven-baking-pizzas-42481/)
-- [44001 · close up shot of a pepperoni pizza](https://mixkit.co/free-stock-video/close-up-shot-of-a-pepperoni-pizza-44001/)
-- [42487 · pizza while someone takes a slice](https://mixkit.co/free-stock-video/pizza-while-someone-takes-a-slice-42487/)
+The 2B model at 480 pixels didn’t give a usable point for **Skip for now**. I included that attempt in both the timing and the score. A separate fully loaded Studio run lost its connection during warm-up, before any valid point. It has no timing in the table.
