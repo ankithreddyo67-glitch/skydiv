@@ -1,4 +1,4 @@
-// +build !linux
+//go:build !linux
 
 /*
  * Copyright (C) 2018 Red Hat, Inc.
@@ -19,26 +19,12 @@
 
 package netns
 
-import "errors"
+import (
+	"github.com/skydive-project/skydive/probe"
+	tp "github.com/skydive-project/skydive/topology/probes"
+)
 
-// Context describes a NameSpace Context switch API
-type Context struct {
-}
-
-// Quit the NameSpace and go back to the original one
-func (n *Context) Quit() error {
-	return nil
-}
-
-// Close the NameSpace
-func (n *Context) Close() {
-}
-
-// NewContext creates a new NameSpace context base on path
-func NewContext(path string) (*Context, error) {
-	if path != "" {
-		return nil, errors.New("Network namespaces are only supported on Linux")
-	}
-
-	return &Context{}, nil
+// NewProbe returns a new network namespace probe
+func NewProbe(ctx tp.Context, bundle *probe.Bundle) (probe.Handler, error) {
+	return nil, probe.ErrNotImplemented
 }

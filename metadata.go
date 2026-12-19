@@ -1,8 +1,8 @@
-//go:generate go run github.com/skydive-project/skydive/graffiti/gendecoder -package github.com/skydive-project/skydive/topology/probes/hardware
+//go:generate go run github.com/skydive-project/skydive/graffiti/gendecoder -package github.com/skydive-project/skydive/topology/probes/opencontrail
 //go:generate go run github.com/mailru/easyjson/easyjson $GOFILE
 
 /*
- * Copyright (C) 2020 Sylvain Afchain
+ * Copyright (C) 2019 Red Hat, Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,7 +18,7 @@
  *
  */
 
-package hardware
+package opencontrail
 
 import (
 	json "encoding/json"
@@ -27,34 +27,45 @@ import (
 	"github.com/skydive-project/skydive/graffiti/getter"
 )
 
+// Metadata defines the information stored about a Contrail interface
 // easyjson:json
 // gendecoder
-type CPUInfos []*CPUInfo
+type Metadata struct {
+	UUID         string   `json:",omitempty"`
+	MAC          string   `json:",omitempty"`
+	VRF          string   `json:",omitempty"`
+	VRFID        int64    `json:",omitempty"`
+	LocalIP      string   `json:",omitempty"`
+	RoutingTable []*Route `json:",omitempty"`
+}
 
-// CPUInfo defines host information
+// Route is the skydive representation of a Contrail route
 // easyjson:json
 // gendecoder
-type CPUInfo struct {
-	CPU        int64  `json:"CPU,omitempty"`
-	VendorID   string `json:"VendorID,omitempty"`
-	Family     string `json:"Family,omitempty"`
-	Model      string `json:"Model,omitempty"`
-	Stepping   int64  `json:"Stepping,omitempty"`
-	PhysicalID string `json:"PhysicalID,omitempty"`
-	CoreID     string `json:"CoreID,omitempty"`
-	Cores      int64  `json:"Cores,omitempty"`
-	ModelName  string `json:"ModelName,omitempty"`
-	Mhz        int64  `json:"Mhz,omitempty"`
-	CacheSize  int64  `json:"CacheSize,omitempty"`
-	Microcode  string `json:"Microcode,omitempty"`
+type Route struct {
+	Family   string `json:",omitempty"`
+	Prefix   string `json:",omitempty"`
+	NhID     int64  `json:"NhID,omitempty"`
+	Protocol int64  `json:",omitempty"`
+}
+
+// RoutingTable describes a Contrail route.
+// A VRF contains the list of interface that use this VRF in order to
+// be able to garbage collect VRF: if a VRF is no longer associated to
+// an interface, this VRF can be deleted.
+// easyjson:json
+// gendecoder
+type RoutingTable struct {
+	InterfacesUUID []string
+	Routes         []*Route
 }
 
 // MetadataDecoder implements a json message raw decoder
 func MetadataDecoder(raw json.RawMessage) (getter.Getter, error) {
-	var c CPUInfos
-	if err := json.Unmarshal(raw, &c); err != nil {
-		return nil, fmt.Errorf("unable to unmarshal Hardware metadata %s: %s", string(raw), err)
+	var m Metadata
+	if err := json.Unmarshal(raw, &m); err != nil {
+		return nil, fmt.Errorf("unable to unmarshal opencontrail object %s: %s", string(raw), err)
 	}
 
-	return &c, nil
+	return &m, nil
 }
