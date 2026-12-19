@@ -3,255 +3,208 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>OpenDive vs OpenAI Skydive | Windows, macOS and Linux</title>
+    <title>Privacy &amp; AI reporting · OpenDive</title>
 <!-- site:start -->
 <meta name="robots" content="max-image-preview:large, max-snippet:-1, max-video-preview:-1">
 <meta property="og:site_name" content="OpenDive">
 <meta property="og:locale" content="en_US">
+<meta property="og:type" content="website">
 <link rel="alternate" type="application/rss+xml" title="OpenDive developer guides" href="../guides/feed.xml">
+<meta property="og:url" content="https://elreco.github.io/opendive/privacy/">
+<meta property="og:title" content="Privacy &amp; AI reporting · OpenDive">
+<meta property="og:description" content="How OpenDive handles screenshots, microphone audio, keys and local settings. Report AI output or a privacy incident. Politique de confidentialité en français.">
+<meta property="og:image" content="https://elreco.github.io/opendive/social.png">
 <meta property="og:image:alt" content="OpenDive">
-<meta name="twitter:title" content="OpenDive vs OpenAI Skydive | Windows, macOS and Linux">
-<meta name="twitter:description" content="Compare OpenDive and OpenAI Skydive for desktop voice control. Check platform support, offline models, screen sharing and whether you need a subscription.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Privacy &amp; AI reporting · OpenDive">
+<meta name="twitter:description" content="How OpenDive handles screenshots, microphone audio, keys and local settings. Report AI output or a privacy incident. Politique de confidentialité en français.">
 <meta name="twitter:image" content="https://elreco.github.io/opendive/social.png">
 <link rel="alternate" type="text/plain" href="../llms.txt" title="OpenDive project guide">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../fonts/dm-sans.woff2">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://elreco.github.io/opendive/openai-skydive-alternative/#page","url":"https://elreco.github.io/opendive/openai-skydive-alternative/","name":"OpenDive vs OpenAI Skydive | Windows, macOS and Linux","description":"Compare OpenDive and OpenAI Skydive for desktop voice control. Check platform support, offline models, screen sharing and whether you need a subscription.","inLanguage":"en","isPartOf":{"@id":"https://elreco.github.io/opendive/#site"},"about":{"@id":"https://elreco.github.io/opendive/#app"},"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"OpenDive","item":"https://elreco.github.io/opendive/"},{"@type":"ListItem","position":2,"name":"OpenDive vs OpenAI Skydive","item":"https://elreco.github.io/opendive/openai-skydive-alternative/"}]}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://elreco.github.io/opendive/privacy/#page","url":"https://elreco.github.io/opendive/privacy/","name":"Privacy & AI reporting · OpenDive","description":"How OpenDive handles screenshots, microphone audio, keys and local settings. Report AI output or a privacy incident. Politique de confidentialité en français.","inLanguage":"en","isPartOf":{"@id":"https://elreco.github.io/opendive/#site"},"about":{"@id":"https://elreco.github.io/opendive/#app"},"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"OpenDive","item":"https://elreco.github.io/opendive/"},{"@type":"ListItem","position":2,"name":"Privacy","item":"https://elreco.github.io/opendive/privacy/"}]}}]}</script>
 <!-- site:end -->
-    <meta
-      name="description"
-      content="Compare OpenDive and OpenAI Skydive for desktop voice control. Check platform support, offline models, screen sharing and whether you need a subscription."
-    />
-    <link
-      rel="canonical"
-      href="https://elreco.github.io/opendive/openai-skydive-alternative/"
-    />
-    <meta
-      property="og:url"
-      content="https://elreco.github.io/opendive/openai-skydive-alternative/"
-    />
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content="OpenDive vs OpenAI Skydive" />
-    <meta
-      property="og:description"
-      content="Compare desktop control across Windows, macOS and Linux, from local commands to live voice and screen sharing."
-    />
-    <meta
-      property="og:image"
-      content="https://elreco.github.io/opendive/social.png"
-    />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#fff8ea" />
-    <link rel="icon" href="../icon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="../site.css?v=5" />
-    <link rel="stylesheet" href="../navigation.css" />
-    <link rel="stylesheet" href="compare.css" />
-    <script src="../navigation.js" defer></script>
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": "https://elreco.github.io/opendive/openai-skydive-alternative/#page",
-        "url": "https://elreco.github.io/opendive/openai-skydive-alternative/",
-        "name": "OpenDive vs OpenAI Skydive",
-        "dateModified": "2026-12-16",
-        "inLanguage": "en",
-        "about": [
-          {
-            "@type": "SoftwareApplication",
-            "name": "OpenDive",
-            "@id": "https://elreco.github.io/opendive/#app",
-            "url": "https://elreco.github.io/opendive/"
-          },
-          {
-            "@type": "SoftwareApplication",
-            "name": "OpenAI Skydive",
-            "url": "https://openai.com/index/meet-skydive/"
-          }
-        ]
+    <link rel="canonical" href="https://elreco.github.io/opendive/privacy/" />
+    <meta name="description" content="How OpenDive handles screenshots, microphone audio, keys and local settings. Report AI output or a privacy incident. Politique de confidentialité en français." />
+    <link rel="icon" href="../icon.svg" />
+    <style>
+      @font-face {
+        font-family: DM;
+        src: url(../fonts/dm-sans.woff2);
+        font-display: swap;
+        font-weight: 100 1000;
       }
-    </script>
+      body {
+        font:
+          18px/1.6 DM,
+          system-ui;
+        background: #fff9f1;
+        color: #311e2e;
+        max-width: 760px;
+        margin: auto;
+        padding: 5vw 6vw;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      header strong {
+        margin-right: auto;
+        font-size: 26px;
+        letter-spacing: -1px;
+      }
+      h1, .fr-title {
+        font-size: clamp(36px, 6vw, 65px);
+        letter-spacing: -0.06em;
+        line-height: 1.04;
+        margin-bottom: 0.3em;
+      }
+      a {
+        color: #9e321b;
+        text-underline-offset: 4px;
+      }
+      h2 {
+        font-size: 1.35em;
+        margin: 1.4em 0 0.25em;
+      }
+      p {
+        margin: 0.5em 0 1em;
+      }
+      section {
+        border-bottom: 1px solid #e8ccbb;
+        padding-bottom: 2em;
+      }
+      small {
+        color: #73535c;
+      }
+    </style>
   </head>
   <body>
-    <a class="skip" href="#main">Skip to content</a>
-    <svg class="symbols" aria-hidden="true">
-      <symbol id="arrow" viewBox="0 0 24 24">
-        <path d="M5 12h14m-6-6 6 6-6 6" />
-      </symbol>
-      <symbol id="github" viewBox="0 0 24 24">
-        <path
-          fill="currentColor"
-          stroke="none"
-          d="M12 .7a11.5 11.5 0 0 0-3.64 22.42c.58.1.79-.25.79-.55v-2.14c-3.2.7-3.88-1.36-3.88-1.36-.52-1.34-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.95.1-.75.4-1.26.73-1.55-2.56-.29-5.24-1.28-5.24-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.16 1.18a11 11 0 0 1 5.76 0c2.19-1.49 3.15-1.18 3.15-1.18.64 1.59.24 2.77.12 3.06.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.4-5.26 5.69.42.36.78 1.06.78 2.14v3.17c0 .31.21.66.8.55A11.5 11.5 0 0 0 12 .7Z"
-        />
-      </symbol>
-      <symbol id="download" viewBox="0 0 24 24">
-        <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
-      </symbol>
-    </svg>
-    <div class="topbar" data-page="comparison">
-      <div class="nav-inner">
-        <a class="brand" href="../"
-          ><img src="../sun.svg" width="38" height="38" alt="" />OpenDive</a
+    <header>
+      <a href="../"><img src="../icon.svg" width="46" alt="OpenDive home" /></a
+      ><strong>OpenDive</strong><a href="#fr" lang="fr">Français</a
+      ><a href="#en">English</a>
+    </header>
+    <main>
+      <section id="en">
+        <h1>Privacy &amp; AI reporting</h1>
+        <small
+          >OpenDive for Windows · Gamekin · Alexandre Le Corre · 16 December
+          2026</small
         >
-        <nav aria-label="Primary">
-          <a data-section="demo" href="../#demo">Demos</a
-          ><a data-section="setup" href="../download/">Downloads</a
-          ><a data-section="latency" href="../#latency">Speed</a
-          ><a data-section="questions" href="../#questions">FAQ</a
-          ><a data-section="blog" href="../inside-opendive/">Blog</a>
-        </nav>
-        <a class="github" href="https://github.com/elreco/opendive"
-          ><svg aria-hidden="true"><use href="#github" /></svg>GitHub<svg
-            class="out"
-            aria-hidden="true"
-          >
-            <use href="#arrow" /></svg
-        ></a>
-      </div>
-    </div>
-
-    <main id="main">
-      <header>
-        <div class="wrap">
-          <div class="eyebrow">
-            Desktop voice control &nbsp; / &nbsp; December 16, 2026
-          </div>
-          <h1>
-            OpenDive <em>vs.</em><br />
-            OpenAI Skydive
-          </h1>
-          <p>
-            OpenDive is an independent, open-source alternative to OpenAI
-            Skydive for Windows, macOS and Linux. Both let you speak or type a
-            request across apps. OpenDive lets you choose which model sees your
-            screen, including one running on your own computer.
-          </p>
-          <div class="actions">
-            <a class="button" href="../download/"
-              ><svg aria-hidden="true"><use href="#download" /></svg>Download
-              OpenDive</a
-            ><a class="watch" href="../#demo">Watch demos ↓</a>
-          </div>
-        </div>
-      </header>
-      <article class="wrap">
-        <h2>Which one fits <em>your setup?</em></h2>
-        <table aria-label="OpenDive and OpenAI Skydive feature comparison">
-          <thead>
-            <tr>
-              <th scope="col">Feature</th>
-              <th scope="col">OpenDive</th>
-              <th scope="col">OpenAI Skydive</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">Platforms</th>
-              <td>
-                <a href="../download/#win-x64">Windows</a>,
-                <a href="../download/#mac-arm64">macOS</a> and
-                <a href="../download/#linux">Linux</a> with x64 and ARM64
-                builds.
-              </td>
-              <td>ChatGPT for Mac on macOS 26 or later.</td>
-            </tr>
-            <tr>
-              <th scope="row">Access</th>
-              <td>
-                Free under the MIT license. Built-in commands need no account.
-                Hosted models may charge for use.
-              </td>
-              <td>
-                Eligible ChatGPT Pro plans or a Business Premium seat. Regional
-                restrictions apply.
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">Voice and screen</th>
-              <td>
-                Gemini Live for streaming, ChatGPT for requests with text
-                replies, or local speech and vision.
-              </td>
-              <td>
-                In voice mode ChatGPT sees live screen video and hears your
-                microphone as you speak.
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">Offline use</th>
-              <td>
-                Run built-in commands locally. Add Whisper and an Ollama vision
-                model for offline voice and screen tasks after setup.
-              </td>
-              <td>Uses the ChatGPT service.</td>
-            </tr>
-          </tbody>
-        </table>
-        <p class="source">
-          OpenAI describes regional eligibility in its
-          <a href="https://learn.chatgpt.com/docs/features/skydive"
-            >Skydive access guide</a
-          >. At launch, Pro access excludes the EEA, UK and Switzerland.
-          Business Premium seats are eligible in supported ChatGPT regions. See
-          the
-          <a href="https://openai.com/index/meet-skydive/"
-            >launch announcement</a
-          >
-          for how Skydive works.
-        </p>
-        <h2>What controls <em>the desktop?</em></h2>
+        <h2>What OpenDive can see</h2>
         <p>
-          OpenDive uses <a href="../guides/desktop-control/">Cua Driver</a> for every app launch, click, scroll and keystroke in standard mode.
-          Built-in commands can skip the model. A model can also suggest an action for OpenDive to check and pass to the same driver.
-          The <a href="../guides/linux/">experimental niri and Sway mode</a> handles scrolling separately.
+          In standard mode, OpenDive uses <a href="../guides/desktop-control/">Cua Driver</a> to launch apps and send mouse and keyboard input with your session permissions. Built-in typed
+          commands can run without an AI service. Screen captures, window
+          titles, control labels and microphone audio can contain private
+          information. Close sensitive windows first. Stop ends the session but
+          cannot undo completed actions. Automatic listening is optional. If
+          enabled, sharing can start when you open the app, including from Game
+          Bar.
         </p>
-        <h2>Try a <em>first command.</em></h2>
+        <h2>Where your data goes</h2>
         <p>
-          Open OpenDive, choose <strong>Skip for now</strong> and type
-          <code>label Hello</code>. A label appears on screen. Then try
-          <code>open downloads</code> to open your Downloads folder. Both work
-          without a model.
-        </p>
-        <p>
-          For a longer example,
-          <a href="../#orders">watch the illustrated expense report demo</a>.
-          OpenDive selects two delivered orders, enters them in a spreadsheet
-          and prepares an unsent email. The demo uses sample data. Review each
-          proposed action before approving it.
-        </p>
-        <h2>Can I use Skydive on <em>Windows or Linux?</em></h2>
-        <p>At its December 2026 launch, <a href="https://openai.com/index/meet-skydive/">OpenAI announced Skydive for the ChatGPT Mac app</a>.
-          OpenDive runs on Windows and Linux as well as macOS. To try it without a subscription,
-          <a href="../download/">download the desktop app</a>, choose <strong>Skip for now</strong>
-          and type <code>label Hello</code>. For live screen questions, <a href="../guides/voice/">compare voice providers</a>.</p>
-        <h2>Can I use <em>my own model?</em></h2>
-        <p>
-          Yes. Follow the
-          <a href="../guides/offline/"
-            >local setup guide</a
-          >
-          to install speech recognition and vision models. For hosted
-          connections, check
+          Depending on your connection, requests go to a local model or a
+          service you choose, such as OpenAI, Google, OpenRouter or a custom
+          endpoint. To generate answers and perform actions, these services may
+          receive instructions, conversation context, tool results, screen
+          images, audio and transcripts. Live sessions can transmit updates
+          during silence. Provider and gateway policies govern retention,
+          transfers, billing and use of your data. Online services also receive
+          your IP address. Review the
           <a href="https://github.com/elreco/opendive/blob/main/SECURITY.md"
-            >what leaves your device</a
+            >provider and permission details</a
           >
-          before sharing a screen or microphone.
+          before connecting. The Store manages updates for the Store edition.
         </p>
+        <p>Text replies can be read aloud on your device. If you choose a separate cloud voice, Google or OpenAI receives up to 3,000 characters of each reply. This can include private information. Muting the microphone leaves live screen sharing active. Use Stop to end the session.</p>
+        <h2>Storage and choices</h2>
         <p>
-          Connecting your ChatGPT account to OpenDive uses Codex. It does not
-          grant access to Skydive. OpenDive is independent of OpenAI.
+          Saved API keys use operating system encryption. Settings, custom
+          instructions and saved workflow templates can remain in plain text
+          locally until removed. Use Settings to remove keys or change
+          providers, and Windows privacy settings to manage the microphone.
+          Resetting the app can remove local settings. Delete your own
+          recordings, clipboard history and exported files separately. Contact
+          the relevant service to manage data already sent to it.
         </p>
-        <div class="actions">
-          <a class="button" href="../download/">All downloads →</a
-          ><a class="watch" href="../inside-opendive/">How OpenDive works ↗</a>
-        </div>
-      </article>
+        <h2>Contact and reports</h2>
+        <p>
+          <a
+            href="https://github.com/elreco/opendive/issues/new?title=AI%20content%20report"
+            >Report inappropriate AI output</a
+          >
+          or
+          <a href="https://github.com/elreco/opendive/issues">request support</a
+          >. GitHub issues are public. Include only a redacted example, the
+          model and app version. Use the
+          <a href="https://github.com/elreco/opendive/security/advisories/new"
+            >private security channel</a
+          >
+          for a privacy or security incident. Never include API keys.
+        </p>
+      </section>
+      <section lang="fr" id="fr">
+        <h2 class="fr-title">Confidentialité et signalement</h2>
+        <small
+          >OpenDive pour Windows · Gamekin · Alexandre Le Corre · 16 décembre
+          2026</small
+        >
+        <h2>Accès au bureau</h2>
+        <p>
+          En mode standard, OpenDive utilise <a href="../guides/desktop-control/" hreflang="en">Cua Driver</a> pour lancer les applications et piloter le clavier et la souris avec les droits de votre session. Les
+          commandes intégrées au clavier fonctionnent sans service IA. Les
+          captures, titres des fenêtres, noms des commandes et enregistrements
+          du micro peuvent contenir des informations personnelles. Fermez les
+          fenêtres sensibles. Stop met fin à la session sans annuler les actions
+          déjà réalisées. Si vous activez l’écoute automatique, le partage peut
+          débuter à l’ouverture, y compris depuis la Game Bar.
+        </p>
+        <h2>Destinataires</h2>
+        <p>
+          Vos requêtes sont traitées par un modèle local ou le service choisi,
+          par exemple OpenAI, Google, OpenRouter ou un serveur personnalisé.
+          Pour générer une réponse et agir, ces services peuvent recevoir vos
+          consignes, le contexte de la conversation, les résultats des outils,
+          des images de l’écran, de l’audio et des transcriptions. En mode Live,
+          les échanges peuvent continuer pendant les silences. Les règles du
+          prestataire et de ses intermédiaires régissent la conservation, les
+          transferts, la facturation et l’usage des données. Les services en
+          ligne reçoivent aussi votre adresse IP. Consultez le
+          <a href="https://github.com/elreco/opendive/blob/main/SECURITY.md"
+            >détail par connexion</a
+          >. Le Microsoft Store gère les mises à jour de son édition.
+        </p>
+        <p>La lecture des réponses écrites utilise une voix locale par défaut. Si vous choisissez une voix en ligne, Google ou OpenAI reçoit jusqu’à 3 000 caractères par réponse, y compris d’éventuelles informations privées. Couper le micro laisse le partage d’écran actif. Le bouton Stop met fin à la session.</p>
+        <h2>Conservation et choix</h2>
+        <p>
+          Les clés enregistrées sont chiffrées par le système. Les réglages,
+          instructions et modèles de tâches peuvent rester en clair sur votre PC
+          jusqu’à leur suppression. Retirez les clés ou changez de fournisseur
+          dans les préférences et gérez le micro dans Windows. La
+          réinitialisation de l’application peut effacer les préférences
+          locales. Supprimez séparément les enregistrements, fichiers exportés
+          et données du presse-papiers. Pour gérer les données déjà transmises,
+          contactez le service concerné.
+        </p>
+        <h2>Contact et signalements</h2>
+        <p>
+          <a
+            href="https://github.com/elreco/opendive/issues/new?title=Signalement%20IA"
+            >Signaler une réponse IA inappropriée</a
+          >
+          ou
+          <a href="https://github.com/elreco/opendive/issues"
+            >obtenir de l’aide</a
+          >. Les tickets GitHub sont publics. Indiquez uniquement la version, le
+          modèle et un exemple anonymisé. Pour un incident de sécurité ou de
+          confidentialité, utilisez le
+          <a href="https://github.com/elreco/opendive/security/advisories/new"
+            >canal privé</a
+          >. Ne communiquez jamais vos clés.
+        </p>
+      </section>
     </main>
-    <footer class="wrap">
-      <a class="brand" href="../"
-        ><img src="../sun.svg" width="32" height="32" alt="" />OpenDive</a
-      ><a href="../guides/">Guides</a><a href="../privacy/">Privacy</a><a href="../download/">Downloads</a
-      ><a href="https://github.com/elreco/opendive">GitHub ↗</a>
-    </footer>
+    <footer><a href="../guides/">OpenDive guides</a> · <a href="../fr/" lang="fr">OpenDive en français</a></footer>
   </body>
 </html>
